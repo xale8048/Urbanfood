@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: urbanfood-db
+    environment:
+      POSTGRES_USER: urbanfood
+      POSTGRES_PASSWORD: urbanfood
+      POSTGRES_DB: urbanfood
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
