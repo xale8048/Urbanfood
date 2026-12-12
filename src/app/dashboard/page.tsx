@@ -1,0 +1,157 @@
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { dashboardLinks } from "@/lib/links";
+import { redirect } from "next/navigation";
+import BookingRowActions from "./booking-actions";
+import MenuManager from "./menu-manager";
+import { toMenuDTO } from "@/lib/menu";
+
+export const dynamic = "force-dynamic";
+
+const STATUS_LABELS: Record<string, string> = {
+  REQUESTED: "Angefragt",
+  ASSIGNED: "Zugewiesen",
+  CONFIRMED: "Bestaetigt",
+  COMPLETED: "Abgeschlossen",
+  CANCELLED: "Storniert",
+};
+
+const chf = (cents: number) => "CHF " + (cents / 100).toFixed(2);
+
+export default async function DashboardPage() {
+  const session = await auth();
+  if (!session?.user) redirect("/login");
+
+  const role = session.user.role;
+  const vendors = await prisma.vendor.findMany({
+    where: { active: true },
+    orderBy: { name: "asc" },
+  });
+
+  const bookings = await prisma.booking.findMany({
+    orderBy: { eventDate: "asc" },
+    include: { vendor: true },
+    where: role === "VENDOR" ? { vendorId: session.user.vendorId ?? "" } : undefined,
+  });
+
+  if (role === "CUSTOMER") {
+    const mine = await prisma.booking.findMany({
+      orderBy: { eventDate: "asc" },
+      where: { customerEmail: session.user.email ?? "" },
+    });
+    return (
+      <>
+        <h1>Meine Anfragen</h1>
+        {mine.length === 0 ? (
+          <p>Keine Anfragen fuer {session.user.email} gefunden.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr><th>Datum</th><th>Gaeste</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {mine.map((b) => (
+                <tr key={b.id}>
+                  <td>{b.eventDate.toLocaleDateString("de-CH")}</td>
+                  <td>{b.guests}</td>
+                  <td>{STATUS_LABELS[b.status] ?? b.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </>
+    );
+  }
+
+  const active = bookings.filter((b) => b.status !== "CANCELLED");
+  const totalCents = active.reduce((s, b) => s + b.amountCents, 0);
+  const myShare = Math.round(totalCents * 0.3);
+
+  // Menue-Angebote: Admin sieht wartende Entwuerfe, Vendor seine eigenen
+  const menuItems = await prisma.menuItem.findMany({
+    where:
+      role === "ADMIN"
+        ? { draftName: { not: null } }
+        : { vendorId: session.user.vendorId ?? "" },
+    include: { vendor: { select: { name: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+  const menuDTO = menuItems.map(toMenuDTO);
+
+  return (
+    <>
+      <h1>
+        Dashboard {role === "VENDOR" && vendors.find((v) => v.id === session.user.vendorId)
+          ? "– " + vendors.find((v) => v.id === session.user.vendorId)!.name
+          : ""}
+      </h1>
+
+      {role === "ADMIN" && (
+        <div className="stats">
+          <div className="stat"><div>Buchungen</div><div className="value">{active.length}</div></div>
+          <div className="stat"><div>Umsatz (aktiv)</div><div className="value">{chf(totalCents)}</div></div>
+          <div className="stat"><div>Dein Anteil (30%)</div><div className="value">{chf(myShare)}</div></div>
+        </div>
+      )}
+
+      <h2>Buchungen</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Kunde</th><th>Datum</th><th>Gaeste</th><th>Foodstand</th>
+            <th>Betrag</th>{role === "ADMIN" && <th>Dein Anteil</th>}<th>Status</th><th>Aktionen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {bookings.map((b) => (
+            <tr key={b.id}>
+              <td>{b.customerName}</td>
+              <td>{b.eventDate.toLocaleDateString("de-CH")}</td>
+              <td>{b.guests}</td>
+              <td>{b.vendor?.name ?? "-"}</td>
+              <td>{chf(b.amountCents)}</td>
+              {role === "ADMIN" && <td>{chf(Math.round(b.amountCents * 0.3))}</td>}
+              <td>{STATUS_LABELS[b.status] ?? b.status}</td>
+              <td>
+                <BookingRowActions
+                  bookingId={b.id}
+                  status={b.status}
+                  vendorId={b.vendorId}
+                  vendors={vendors.map((v) => ({ id: v.id, name: v.name }))}
+                  role={role}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {role === "ADMIN" && (
+        <>
+          <h2>Freigaben ({menuDTO.length})</h2>
+          <MenuManager role="ADMIN" items={menuDTO} />
+
+          <h2 style={{ marginTop: "2.5rem" }}>Links</h2>
+          <ul>
+            {dashboardLinks().map((l) => (
+              <li key={l.url}>
+                <a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>
+              </li>
+            ))}
+          </ul>
+          <p style={{ color: "#8f867a", fontSize: "0.9rem" }}>
+            Links sind in src/lib/links.ts bzw. via DASHBOARD_LINKS konfigurierbar.
+          </p>
+        </>
+      )}
+
+      {role === "VENDOR" && (
+        <>
+          <h2 style={{ marginTop: "2.5rem" }}>Meine Angebote</h2>
+          <MenuManager role="VENDOR" items={menuDTO} />
+        </>
+      )}
+    </>
+  );
+}
