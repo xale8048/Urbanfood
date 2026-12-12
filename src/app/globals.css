@@ -1,0 +1,51 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  background: #12100e;
+  color: #f2ede4;
+}
+a { color: #ffb347; text-decoration: none; }
+.nav {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1rem 2rem; border-bottom: 1px solid #2c2620;
+}
+.logo { font-weight: 800; font-size: 1.3rem; letter-spacing: 1px; }
+.nav-links { display: flex; gap: 1.5rem; }
+main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+.hero { text-align: center; padding: 4rem 1rem; }
+.hero h1 { font-size: 2.6rem; margin-bottom: 0.5rem; }
+.btn {
+  display: inline-block; background: #ffb347; color: #12100e;
+  font-weight: 700; padding: 0.8rem 1.6rem; border-radius: 8px; margin-top: 1rem;
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.2rem; }
+.card {
+  background: #1d1915; border: 1px solid #2c2620; border-radius: 12px; padding: 1.2rem;
+}
+.cuisine { color: #ffb347; font-weight: 600; margin: 0.2rem 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { text-align: left; padding: 0.6rem; border-bottom: 1px solid #2c2620; font-size: 0.95rem; }
+.stats { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.5rem 0; }
+.stat { background: #1d1915; border: 1px solid #2c2620; border-radius: 12px; padding: 1rem 1.5rem; }
+.stat .value { font-size: 1.5rem; font-weight: 700; color: #ffb347; }
+.narrow { max-width: 560px; margin: 0 auto; }
+form { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1.5rem; }
+label { font-size: 0.9rem; color: #cfc6b8; }
+input, select, textarea {
+  background: #1d1915; border: 1px solid #2c2620; color: #f2ede4;
+  border-radius: 8px; padding: 0.7rem; font-size: 1rem;
+}
+button {
+  background: #ffb347; color: #12100e; font-weight: 700;
+  border: none; border-radius: 8px; padding: 0.9rem; font-size: 1rem; cursor: pointer;
+}
+.success { background: #1e3a24; border: 1px solid #2f5e38; padding: 1rem; border-radius: 8px; }
+.menu-list { list-style: none; padding: 0; margin: 1rem 0 0; border-top: 1px solid #2c2620; }
+.menu-list li {
+  display: flex; justify-content: space-between; gap: 1rem;
+  padding: 0.5rem 0; border-bottom: 1px solid #2c2620; font-size: 0.92rem;
+}
+.menu-list small { display: block; color: #8f867a; }
+.menu-list em { color: #cfc6b8; font-style: normal; font-size: 0.85rem; }
+.menu-list .price { color: #ffb347; font-weight: 700; white-space: nowrap; }
