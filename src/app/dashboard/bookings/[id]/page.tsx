@@ -39,7 +39,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
       {user.role === "ADMIN" ? (
         <>
           <h2>Daten bearbeiten</h2>
-          <BookingEditor booking={{
+          <BookingEditor key={`${booking.id}-${booking.status}-${vendorIds.join("-")}`} booking={{
             id: booking.id, customerName: booking.customerName, customerCompany: booking.customerCompany,
             customerEmail: booking.customerEmail, customerPhone: booking.customerPhone,
             billingAddress: booking.billingAddress, eventAddress: booking.eventAddress,
