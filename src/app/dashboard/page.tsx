@@ -6,6 +6,7 @@ import BookingRowActions from "./booking-actions";
 import MenuManager from "./menu-manager";
 import FinanceSection, { InvoiceDTO, CompletableDTO } from "./finance-section";
 import { toMenuDTO } from "@/lib/menu";
+import { experienceLabel } from "@/lib/experiences";
 
 export const dynamic = "force-dynamic";
 
@@ -48,13 +49,14 @@ export default async function DashboardPage() {
         ) : (
           <table>
             <thead>
-              <tr><th>Datum</th><th>Gaeste</th><th>Status</th></tr>
+              <tr><th>Datum</th><th>Gaeste</th><th>Anlass</th><th>Status</th></tr>
             </thead>
             <tbody>
               {mine.map((b) => (
                 <tr key={b.id}>
                   <td>{b.eventDate.toLocaleDateString("de-CH")}</td>
                   <td>{b.guests}</td>
+                  <td>{experienceLabel(b.experience)}</td>
                   <td>{STATUS_LABELS[b.status] ?? b.status}</td>
                 </tr>
               ))}
@@ -98,6 +100,8 @@ export default async function DashboardPage() {
       paid: i.paid,
       sentAt: i.sentAt ? i.sentAt.toLocaleDateString("de-CH") : null,
       bexioId: i.bexioId,
+      reminderCount: i.reminderCount,
+      remindedAt: i.remindedAt ? i.remindedAt.toLocaleDateString("de-CH") : null,
     }));
     const completable = await prisma.booking.findMany({
       where: { status: "COMPLETED", invoice: null },
@@ -130,7 +134,7 @@ export default async function DashboardPage() {
       <table>
         <thead>
           <tr>
-            <th>Kunde</th><th>Datum</th><th>Gaeste</th><th>Foodstand</th>
+            <th>Kunde</th><th>Datum</th><th>Gaeste</th><th>Anlass</th><th>Foodstand</th>
             <th>Betrag</th>{role === "ADMIN" && <th>Dein Anteil</th>}<th>Status</th><th>Aktionen</th>
           </tr>
         </thead>
@@ -140,6 +144,7 @@ export default async function DashboardPage() {
               <td>{b.customerName}</td>
               <td>{b.eventDate.toLocaleDateString("de-CH")}</td>
               <td>{b.guests}</td>
+              <td>{experienceLabel(b.experience)}</td>
               <td>{b.vendor?.name ?? "-"}</td>
               <td>{chf(b.amountCents)}</td>
               {role === "ADMIN" && <td>{chf(Math.round(b.amountCents * 0.3))}</td>}
