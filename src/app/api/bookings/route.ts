@@ -1,58 +1,38 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { currentDatabaseUser } from "@/lib/access";
 import { prisma } from "@/lib/db";
-import { isExperience } from "@/lib/experiences";
+import { notifyBookingCreated, publicStatusUrl } from "@/lib/booking-notifications";
+import { allowBookingRequest } from "@/lib/rate-limit";
+import { bookingRequestSchema, validationMessage } from "@/lib/validation";
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user) {
-    return NextResponse.json({ error: "Nicht eingeloggt" }, { status: 401 });
-  }
-
-  // Rollenbasierter Filter: VENDOR nur eigene Buchungen, CUSTOMER nur eigene E-Mail
-  let where = {};
-  if (session.user.role === "VENDOR") {
-    where = { vendorId: session.user.vendorId ?? "" };
-  } else if (session.user.role === "CUSTOMER") {
-    where = { customerEmail: session.user.email ?? "" };
-  }
-
-  const bookings = await prisma.booking.findMany({
-    where,
-    include: { vendor: true },
-    orderBy: { createdAt: "desc" },
-  });
-  return NextResponse.json(bookings);
+  const user = await currentDatabaseUser();
+  if (!user) return NextResponse.json({ error: "Nicht eingeloggt" }, { status: 401 });
+  const where = user.role === "VENDOR" ? { vendorId: user.vendorId ?? "" } : user.role === "CUSTOMER" ? { customerEmail: user.email } : {};
+  return NextResponse.json(await prisma.booking.findMany({ where, include: { vendor: true }, orderBy: { createdAt: "desc" } }));
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const { customerName, customerEmail, eventDate, guests, amountCents, message, vendorId } = body;
-
-  if (!customerName || !customerEmail || !eventDate || !guests) {
-    return NextResponse.json({ error: "Pflichtfelder fehlen" }, { status: 400 });
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  if (!(await allowBookingRequest(ip))) return NextResponse.json({ error: "Zu viele Anfragen. Bitte versuche es in 10 Minuten erneut." }, { status: 429 });
+  let input: unknown;
+  try { input = await req.json(); } catch { return NextResponse.json({ error: "Ungültige JSON-Daten" }, { status: 400 }); }
+  const parsed = bookingRequestSchema.safeParse(input);
+  if (!parsed.success) return NextResponse.json({ error: validationMessage(parsed.error) }, { status: 400 });
+  const data = parsed.data;
+  if (data.website) return NextResponse.json({ ok: true }, { status: 201 });
+  const eventDate = new Date(`${data.eventDate}T12:00:00`);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (eventDate < today) return NextResponse.json({ error: "Das Eventdatum darf nicht in der Vergangenheit liegen." }, { status: 400 });
+  if (data.vendorId) {
+    const vendor = await prisma.vendor.findFirst({ where: { id: data.vendorId, active: true } });
+    if (!vendor) return NextResponse.json({ error: "Foodstand nicht gefunden" }, { status: 400 });
   }
-
   const booking = await prisma.booking.create({
-    data: {
-      customerName,
-      customerEmail,
-      eventDate: new Date(eventDate),
-      guests: Number(guests),
-      amountCents: Number(amountCents ?? 0),
-      experience: isExperience(body.experience) ? body.experience : "EVENT",
-      message: message ?? "",
-      vendorId: vendorId || null,
-    },
+    data: { customerName: data.customerName, customerEmail: data.customerEmail, eventDate, experience: data.experience, guests: data.guests, amountCents: data.amountCents, message: data.message, vendorId: data.vendorId || null },
+    include: { vendor: true },
   });
-
-  await prisma.activity.create({
-    data: {
-      action: "BOOKING_CREATED",
-      details: "Buchung " + booking.id + " von " + customerName,
-      bookingId: booking.id,
-    },
-  });
-
-  return NextResponse.json(booking, { status: 201 });
+  await prisma.activity.create({ data: { action: "BOOKING_CREATED", details: `Öffentliche Anfrage von ${booking.customerName}`, bookingId: booking.id } });
+  const mails = await notifyBookingCreated(booking);
+  return NextResponse.json({ booking, publicUrl: publicStatusUrl(booking.publicToken), mailSent: mails.customerMail.delivered && mails.adminMail.delivered }, { status: 201 });
 }
