@@ -1,0 +1,11 @@
+{
+  "name": "URBANFOOD",
+  "postCreateCommand": "bash scripts/dev-setup.sh",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "URBANFOOD Website",
+      "onAutoForward": "openBrowser"
+    }
+  }
+}
