@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { isExperience } from "@/lib/experiences";
 
 // PATCH /api/bookings/[id]
 // ADMIN: alle Felder + Status. VENDOR: nur eigene Buchung bestaetigen.
@@ -46,6 +47,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (body.customerName !== undefined) allowed.customerName = String(body.customerName);
   if (body.customerEmail !== undefined) allowed.customerEmail = String(body.customerEmail);
   if (body.message !== undefined) allowed.message = String(body.message);
+  if (body.experience !== undefined && isExperience(body.experience)) {
+    allowed.experience = body.experience;
+  }
 
   const updated = await prisma.booking.update({ where: { id }, data: allowed });
   await prisma.activity.create({

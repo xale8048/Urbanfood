@@ -1,10 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { EXPERIENCES } from "@/lib/experiences";
 
 type Vendor = { id: string; name: string };
 
-export default function BookingForm({ vendors }: { vendors: Vendor[] }) {
+export default function BookingForm({
+  vendors,
+  initialExperience,
+}: {
+  vendors: Vendor[];
+  initialExperience: string;
+}) {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
@@ -20,6 +27,7 @@ export default function BookingForm({ vendors }: { vendors: Vendor[] }) {
         eventDate: fd.get("eventDate"),
         guests: fd.get("guests"),
         amountCents: Math.round(parseFloat(String(fd.get("amount") || "0")) * 100),
+        experience: fd.get("experience"),
         message: fd.get("note"),
         vendorId: fd.get("vendorId") || null,
       }),
@@ -34,6 +42,12 @@ export default function BookingForm({ vendors }: { vendors: Vendor[] }) {
 
   return (
     <form onSubmit={handleSubmit}>
+      <label>Art des Anlasses *</label>
+      <select name="experience" defaultValue={initialExperience}>
+        {EXPERIENCES.map((e) => (
+          <option key={e.value} value={e.value}>{e.label}</option>
+        ))}
+      </select>
       <label>Name *</label>
       <input name="customerName" required />
       <label>E-Mail *</label>

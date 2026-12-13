@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { isExperience } from "@/lib/experiences";
 
 export async function GET() {
   const session = await auth();
@@ -39,6 +40,7 @@ export async function POST(req: NextRequest) {
       eventDate: new Date(eventDate),
       guests: Number(guests),
       amountCents: Number(amountCents ?? 0),
+      experience: isExperience(body.experience) ? body.experience : "EVENT",
       message: message ?? "",
       vendorId: vendorId || null,
     },
