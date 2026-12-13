@@ -13,6 +13,8 @@ export type InvoiceDTO = {
   paid: boolean;
   sentAt: string | null;
   bexioId: number | null;
+  reminderCount: number;
+  remindedAt: string | null;
 };
 
 export type CompletableDTO = {
@@ -73,6 +75,24 @@ export default function FinanceSection({
     router.refresh();
   }
 
+  async function remind(id: string) {
+    setBusy(true);
+    setMsg("");
+    const res = await fetch(`/api/invoices/${id}/reminder`, { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) {
+      setMsg("Fehler: " + (data.error ?? res.status));
+      return;
+    }
+    setMsg(
+      data.mailSent === false
+        ? "Zahlungserinnerung erfasst – Mail-Entwurf in der Konsole (kein Resend-Key)"
+        : "Zahlungserinnerung versendet."
+    );
+    router.refresh();
+  }
+
   return (
     <div>
       <div className="stats">
@@ -128,10 +148,20 @@ export default function FinanceSection({
                 <td style={{ color: i.paid ? "#7bc97b" : "#ffb347", fontWeight: 600 }}>
                   {i.paid ? "Bezahlt" : "Offen"}
                 </td>
-                <td>
+                <td style={{ whiteSpace: "nowrap" }}>
+                  {!i.paid && (
+                    <button onClick={() => remind(i.id)} disabled={busy} style={{ marginRight: "0.4rem" }}>
+                      Mahnen{i.reminderCount > 0 ? " (" + i.reminderCount + "x)" : ""}
+                    </button>
+                  )}
                   <button onClick={() => setPaid(i.id, !i.paid)} disabled={busy}>
                     {i.paid ? "Als offen markieren" : "Bezahlt"}
                   </button>
+                  {i.reminderCount > 0 && (
+                    <div style={{ fontSize: "0.78rem", color: "#8f867a", marginTop: "0.2rem" }}>
+                      Zuletzt gemahnt: {i.remindedAt ?? "-"}
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}
