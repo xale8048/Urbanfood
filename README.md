@@ -1,6 +1,6 @@
 # URBANFOOD - Streetfood Foodcourt Plattform
 
-MVP-Geruest: oeffentliche Website, Catering-Anfrage, Dashboard mit Buchungen, Menue-Freigaben und Finanzuebersicht (Stand Phase 3).
+MVP-Geruest: oeffentliche Website, Catering-Anfrage, Dashboard mit Buchungen, Menue-Freigaben und Finanzuebersicht (Stand Phase 4a: Erlebnis-Catering + Mahnwesen).
 
 ## 0. Schnellstart ohne lokale Installation (GitHub Codespace)
 
@@ -54,7 +54,7 @@ Wichtige `.env`-Variablen (siehe `.env.example`):
 
 ## 3. URLs & Logins
 
-- http://localhost:3000            -> oeffentliche Website (8 Foodstaende)
+- http://localhost:3000            -> oeffentliche Website (8 Foodstaende + Erlebnisse)
 - http://localhost:3000/anfrage    -> Catering-Anfrage-Formular (oeffentlich)
 - http://localhost:3000/login      -> Login
 - http://localhost:3000/dashboard  -> Dashboard (geschuetzt, rollenbasiert)
@@ -65,8 +65,17 @@ Seed-Logins (nur Entwicklung – vor Produktivbetrieb aendern!):
 | ADMIN    | jimmy@urbanfood.ch         | admin123   | alle Buchungen + Links + Zuweisung   |
 | VENDOR   | betreiber@bangkokbites.ch  | vendor123  | nur eigene Buchungen, bestaetigen    |
 
-## 4. Funktionen (Stand Phase 3)
+## 4. Funktionen (Stand Phase 4a)
 
+- **Erlebnis-Catering (URBANFOOD-Vision)**: Catering ist mehr als Events –
+  die Startseite praesentiert Signature-Erlebnisse (Candlelight Dinner zuhause,
+  Familien-Erlebnis zuhause) mit direktem Anfrage-Link; im Anfrageformular wird
+  die Art des Anlasses gewaehlt (auch via `/anfrage?erlebnis=CANDLELIGHT`
+  vorausgefuellt), im Dashboard erscheint sie als eigene Spalte "Anlass"
+- **Zahlungserinnerungen (Mahnwesen)**: Offene Rechnungen koennen mit einem
+  Klick gemahnt werden (E-Mail an den Kunden, Resend oder Konsole); Anzahl und
+  Datum der Mahnungen werden pro Rechnung gespeichert und angezeigt;
+  bezahlte Rechnungen koennen nicht gemahnt werden
 - **Rollen**: ADMIN / VENDOR / CUSTOMER (Auth.js + JWT, Passwort-Hashes via bcrypt)
 - **Zuweisung**: Admin waehlt Foodstand -> Status ASSIGNED, E-Mail mit Details
   und Bestaetigungs-Link geht an den Betreiber (Resend oder Konsole)
@@ -111,6 +120,6 @@ Seed-Logins (nur Entwicklung – vor Produktivbetrieb aendern!):
 
 - Bexio-Payload gegen Testfirma verifizieren, dann `BEXIO_API_KEY` setzen
 - Vendor-E-Mail-Adressen fuer alle 8 Foodstaende pflegen
-- Zahlungserinnerungen (Mahnungen) aus dem Finanz-Dashboard
 - Verbesserungsvorschlaege aus dem Kimi-Work-Chat einarbeiten (Phase 3+)
+- Erlebnis-Anfragen: Paketpreise/Anzahlungen fuer Candlelight- und Familien-Erlebnisse
 - Phase 4: Social-Media-KI-Assistenten, Statistiken, ggf. Online-Zahlung (Stripe/TWINT)
