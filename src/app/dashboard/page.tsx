@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { bookingVendorIds, bookingVendorInclude, bookingVendorNames, vendorBookingWhere } from "@/lib/booking-vendors";
 import { dashboardLinks } from "@/lib/links";
 import { redirect } from "next/navigation";
 import BookingRowActions from "./booking-actions";
@@ -32,8 +34,8 @@ export default async function DashboardPage() {
 
   const bookings = await prisma.booking.findMany({
     orderBy: { eventDate: "asc" },
-    include: { vendor: true },
-    where: role === "VENDOR" ? { vendorId: session.user.vendorId ?? "" } : undefined,
+    include: bookingVendorInclude,
+    where: role === "VENDOR" ? vendorBookingWhere(session.user.vendorId ?? "") : role === "CUSTOMER" ? { customerEmail: session.user.email ?? "" } : undefined,
   });
 
   if (role === "CUSTOMER") {
@@ -131,6 +133,8 @@ export default async function DashboardPage() {
       )}
 
       <h2>Buchungen</h2>
+      {role === "ADMIN" && <p><Link className="btn" href="/dashboard/buchungen/neu">+ Telefonische / manuelle Buchung erfassen</Link></p>}
+      <div className="table-wrap">
       <table>
         <thead>
           <tr>
@@ -145,7 +149,7 @@ export default async function DashboardPage() {
               <td>{b.eventDate.toLocaleDateString("de-CH")}</td>
               <td>{b.guests}</td>
               <td>{experienceLabel(b.experience)}</td>
-              <td>{b.vendor?.name ?? "-"}</td>
+              <td>{bookingVendorNames(b, "-")}</td>
               <td>{chf(b.amountCents)}</td>
               {role === "ADMIN" && <td>{chf(Math.round(b.amountCents * 0.3))}</td>}
               <td>{STATUS_LABELS[b.status] ?? b.status}</td>
@@ -153,15 +157,17 @@ export default async function DashboardPage() {
                 <BookingRowActions
                   bookingId={b.id}
                   status={b.status}
-                  vendorId={b.vendorId}
+                  vendorIds={bookingVendorIds(b)}
                   vendors={vendors.map((v) => ({ id: v.id, name: v.name }))}
                   role={role}
+                  vendorConfirmed={b.vendorAssignments.some((assignment) => assignment.vendorId === session.user.vendorId && assignment.status === "CONFIRMED")}
                 />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
 
       {role === "ADMIN" && (
         <>

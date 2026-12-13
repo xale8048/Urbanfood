@@ -4,6 +4,7 @@ import { requireStaff } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { experienceLabel } from "@/lib/experiences";
+import { bookingVendorInclude, bookingVendorNames, vendorBookingWhere } from "@/lib/booking-vendors";
 
 export const dynamic = "force-dynamic";
 const labels: Record<string, string> = { REQUESTED: "Angefragt", ASSIGNED: "Zugewiesen", CONFIRMED: "Bestätigt", COMPLETED: "Abgeschlossen", CANCELLED: "Storniert" };
@@ -19,13 +20,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const view = views.some(([key]) => key === params.view) ? params.view! : "upcoming";
   const now = new Date();
   const startToday = new Date(now); startToday.setHours(0, 0, 0, 0);
-  const base: Prisma.BookingWhereInput = user.role === "VENDOR" ? { vendorId: user.vendorId ?? "" } : {};
+  const base: Prisma.BookingWhereInput = user.role === "VENDOR" ? vendorBookingWhere(user.vendorId ?? "") : {};
   if (view === "upcoming") { base.eventDate = { gte: startToday }; base.status = { not: "CANCELLED" }; }
   if (view === "past") base.eventDate = { lt: startToday };
   if (view === "cancelled") base.status = "CANCELLED";
 
   const bookings = await prisma.booking.findMany({
-    where: base, include: { vendor: { select: { name: true } } },
+    where: base, include: bookingVendorInclude,
     orderBy: { eventDate: view === "upcoming" ? "asc" : "desc" },
   });
   const groups = new Map<string, typeof bookings>();
@@ -52,7 +53,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 <p><strong>{labels[booking.status]}</strong></p>
                 <p>{experienceLabel(booking.experience)}</p>
                 <p>{booking.guests} Gäste · CHF {(booking.amountCents / 100).toFixed(2)}</p>
-                <p>Foodstand: {booking.vendor?.name ?? "Noch offen"}</p>
+                <p>Foodstände: {bookingVendorNames(booking)}</p>
                 <Link href={`/dashboard/bookings/${booking.id}`}>Buchungsdetails</Link>
               </div>
             ))}
