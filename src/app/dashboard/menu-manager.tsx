@@ -68,7 +68,7 @@ export default function MenuManager({ role, items }: { role: "VENDOR" | "ADMIN";
   }
 
   async function setStatus(id: string, status: "PUBLISHED" | "REJECTED") {
-    await call(`/api/menu/${id}`, "PATCH`, { status });
+    await call(`/api/menu/${id}`, "PATCH", { status });
   }
 
   async function remove(id: string) {
