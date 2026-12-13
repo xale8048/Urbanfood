@@ -17,6 +17,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const chf = (cents: number) => "CHF " + (cents / 100).toFixed(2);
+const mValue = (value: FormDataEntryValue | null) => value === "on";
 
 export default function MenuManager({ role, items }: { role: "VENDOR" | "ADMIN"; items: MenuItemDTO[] }) {
   const router = useRouter();
@@ -53,6 +54,9 @@ export default function MenuManager({ role, items }: { role: "VENDOR" | "ADMIN";
       description: fd.get("description"),
       category: fd.get("category"),
       priceCents: Math.round(parseFloat(String(fd.get("price") || "0")) * 100),
+      allergens: fd.get("allergens"),
+      sortOrder: Number(fd.get("sortOrder") || 0),
+      available: true,
     });
     if (ok) (document.getElementById("menu-create-form") as HTMLFormElement)?.reset();
   }
@@ -63,8 +67,15 @@ export default function MenuManager({ role, items }: { role: "VENDOR" | "ADMIN";
       description: fd.get("description"),
       category: fd.get("category"),
       priceCents: Math.round(parseFloat(String(fd.get("price") || "0")) * 100),
+      allergens: fd.get("allergens"),
+      sortOrder: Number(fd.get("sortOrder") || 0),
+      available: mValue(fd.get("available")),
     });
     if (ok) setEditingId(null);
+  }
+
+  async function toggleAvailable(id: string, available: boolean) {
+    await call(`/api/menu/${id}`, "PATCH", { available });
   }
 
   async function setStatus(id: string, status: "PUBLISHED" | "REJECTED") {
@@ -102,6 +113,8 @@ export default function MenuManager({ role, items }: { role: "VENDOR" | "ADMIN";
                 <td>
                   <strong>{m.name}</strong>
                   {m.description && <div style={{ fontSize: "0.85rem", color: "#8f867a" }}>{m.description}</div>}
+                  {m.allergens && <div style={{ fontSize: "0.85rem" }}>Allergene: {m.allergens}</div>}
+                  <div style={{ fontSize: "0.85rem" }}>{m.available ? "Verfügbar" : "Nicht verfügbar"} · Reihenfolge {m.sortOrder}</div>
                 </td>
                 <td>{m.category || "-"}</td>
                 <td>{chf(m.priceCents)}</td>
@@ -141,6 +154,10 @@ export default function MenuManager({ role, items }: { role: "VENDOR" | "ADMIN";
         <input name="category" style={inputStyle} placeholder="z. B. Hauptgang, Vegan, Dessert" />
         <label>Beschreibung</label>
         <textarea name="description" rows={2} style={inputStyle} placeholder="Kurzbeschreibung fuer die Website" />
+        <label>Allergene</label>
+        <input name="allergens" style={inputStyle} placeholder="z. B. Gluten, Soja, Erdnüsse" />
+        <label>Sortierreihenfolge (kleinere Zahl zuerst)</label>
+        <input name="sortOrder" type="number" defaultValue={0} style={inputStyle} />
         <button type="submit" disabled={busy}>Angebot einreichen</button>
       </form>
 
@@ -163,6 +180,9 @@ export default function MenuManager({ role, items }: { role: "VENDOR" | "ADMIN";
                       <input name="price" type="number" step="0.05" min="0"
                         defaultValue={(m.priceCents / 100).toFixed(2)} style={inputStyle} />
                       <textarea name="description" rows={2} defaultValue={m.description} style={inputStyle} />
+                      <input name="allergens" defaultValue={m.allergens} placeholder="Allergene" style={inputStyle} />
+                      <input name="sortOrder" type="number" defaultValue={m.sortOrder} style={inputStyle} />
+                      <label><input name="available" type="checkbox" defaultChecked={m.available} style={{ width: "auto" }} /> Verfügbar</label>
                       <div style={{ display: "flex", gap: "0.4rem" }}>
                         <button type="submit" disabled={busy}>Speichern</button>
                         <button type="button" onClick={() => setEditingId(null)} disabled={busy}>
@@ -174,6 +194,8 @@ export default function MenuManager({ role, items }: { role: "VENDOR" | "ADMIN";
                     <>
                       <strong>{m.name}</strong>
                       {m.description && <div style={{ fontSize: "0.85rem", color: "#8f867a" }}>{m.description}</div>}
+                      {m.allergens && <div style={{ fontSize: "0.85rem" }}>Allergene: {m.allergens}</div>}
+                      <div style={{ fontSize: "0.85rem" }}>{m.available ? "Verfügbar" : "Nicht verfügbar"} · Reihenfolge {m.sortOrder}</div>
                     </>
                   )}
                 </td>
@@ -192,6 +214,9 @@ export default function MenuManager({ role, items }: { role: "VENDOR" | "ADMIN";
                     <>
                       <button onClick={() => setEditingId(m.id)} disabled={busy} style={{ marginRight: "0.4rem" }}>
                         Bearbeiten
+                      </button>
+                      <button onClick={() => toggleAvailable(m.id, !m.available)} disabled={busy} style={{ marginRight: "0.4rem" }}>
+                        {m.available ? "Nicht verfügbar melden" : "Verfügbar melden"}
                       </button>
                       <button onClick={() => remove(m.id)} disabled={busy}>Loeschen</button>
                     </>

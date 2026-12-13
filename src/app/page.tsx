@@ -11,8 +11,8 @@ export default async function HomePage() {
 
   // Nur freigegebene Angebote mit einer Live-Version werden oeffentlich angezeigt
   const menuItems = await prisma.menuItem.findMany({
-    where: { name: { not: null }, status: "PUBLISHED" },
-    orderBy: { name: "asc" },
+    where: { name: { not: null }, status: "PUBLISHED", available: true, vendor: { active: true } },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
   const byVendor = new Map<string, typeof menuItems>();
   for (const m of menuItems) {
@@ -66,6 +66,7 @@ export default async function HomePage() {
                       <strong>{m.name}</strong>
                       {m.category ? <em> ({m.category})</em> : null}
                       {m.description ? <small>{m.description}</small> : null}
+                      {m.allergens ? <small>Allergene: {m.allergens}</small> : null}
                     </span>
                     <span className="price">{chf(m.priceCents)}</span>
                   </li>

@@ -1,89 +1,49 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Vendor = { id: string; name: string };
+type Props = { bookingId: string; status: string; vendorId: string | null; vendors: Vendor[]; role: "ADMIN" | "VENDOR" };
 
-type Props = {
-  bookingId: string;
-  status: string;
-  vendorId: string | null;
-  vendors: Vendor[];
-  role: "ADMIN" | "VENDOR";
-};
-
-export default function BookingRowActions({ bookingId, status, vendorId, vendors, role }: Props) {
+export default function BookingRowActions({ bookingId, status, vendors, role }: Props) {
   const router = useRouter();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function call(url: string, method: string, body?: object) {
-    setBusy(true);
-    setMsg("");
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const data = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) {
-      setMsg("Fehler: " + (data.error ?? res.status));
-      return;
-    }
-    setMsg(data.mailSent === false ? "Gespeichert – Mail-Entwurf in Konsole (kein Resend-Key)" : "OK");
-    router.refresh();
+    setBusy(true); setMsg("");
+    try {
+      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setMsg("Fehler: " + (data.error ?? res.status)); return; }
+      setMsg(data.mailSent === null ? "Zugewiesen – keine Betreiber-E-Mail hinterlegt" : data.mailSent === false ? "Gespeichert – E-Mail als Entwurf protokolliert" : "OK");
+      router.refresh();
+    } catch { setMsg("Netzwerkfehler"); } finally { setBusy(false); }
   }
 
   async function assign(fd: FormData) {
-    const vid = fd.get("vendorId");
-    if (!vid) return;
-    await call(`/api/bookings/${bookingId}/assign`, "POST", { vendorId: vid });
-  }
-
-  async function patch(body: object) {
-    await call(`/api/bookings/${bookingId}`, "PATCH", body);
-  }
-
-  const selectStyle = { padding: "0.2rem", marginRight: "0.4rem" } as const;
-
-  if (role === "VENDOR") {
-    return (
-      <div>
-        {status === "ASSIGNED" && (
-          <button onClick={() => patch({ status: "CONFIRMED" })} disabled={busy}>Bestaetigen</button>
-        )}
-        {msg && <div style={{ fontSize: "0.8rem", color: "#8f867a" }}>{msg}</div>}
-      </div>
-    );
+    const vendorId = fd.get("vendorId");
+    if (vendorId) await call(`/api/bookings/${bookingId}/assign`, "POST", { vendorId });
   }
 
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem", alignItems: "center" }}>
-      {status === "REQUESTED" && (
-        <form action={assign} style={{ display: "inline" }}>
-          <select name="vendorId" defaultValue={vendorId ?? ""} style={selectStyle} required>
-            <option value="" disabled>Foodstand waehlen...</option>
-            {vendors.map((v) => (
-              <option key={v.id} value={v.id}>{v.name}</option>
-            ))}
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", alignItems: "center" }}>
+      {role === "ADMIN" && (status === "REQUESTED" || status === "ASSIGNED") && (
+        <form action={assign} style={{ display: "inline", margin: 0 }}>
+          <select name="vendorId" defaultValue="" required style={{ padding: "0.25rem" }}>
+            <option value="" disabled>Foodstand wählen …</option>
+            {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
-          <button type="submit" disabled={busy}>Zuweisen + Mail</button>
+          <button type="submit" disabled={busy}>{status === "ASSIGNED" ? "Neu zuweisen" : "Zuweisen"}</button>
         </form>
       )}
-
-      {status === "ASSIGNED" && (
-        <button onClick={() => patch({ status: "CONFIRMED" })} disabled={busy}>Bestaetigt</button>
+      {role === "VENDOR" && status === "ASSIGNED" && (
+        <button onClick={() => call(`/api/bookings/${bookingId}`, "PATCH", { status: "CONFIRMED" })} disabled={busy}>Bestätigen</button>
       )}
-      {status === "CONFIRMED" && (
-        <button onClick={() => patch({ status: "COMPLETED" })} disabled={busy}>Abschliessen</button>
-      )}
-      {status !== "CANCELLED" && status !== "COMPLETED" && (
-        <button onClick={() => patch({ status: "CANCELLED" })} disabled={busy}>Stornieren</button>
-      )}
-
-      {msg && <span style={{ fontSize: "0.8rem", color: "#8f867a" }}>{msg}</span>}
+      <Link href={`/dashboard/bookings/${bookingId}`}>Details</Link>
+      {msg && <span style={{ fontSize: "0.8rem" }}>{msg}</span>}
     </div>
   );
 }

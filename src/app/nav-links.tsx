@@ -8,6 +8,8 @@ export default async function NavLinks() {
       <a href="/#staende">Foodstaende</a>
       <a href="/anfrage">Catering anfragen</a>
       <a href="/dashboard">Dashboard</a>
+      {session?.user && session.user.role !== "CUSTOMER" && <a href="/dashboard/kalender">Kalender</a>}
+      {session?.user?.role === "ADMIN" && <a href="/dashboard/verwaltung">Verwaltung</a>}
       {session?.user ? (
         <form
           action={async () => {
