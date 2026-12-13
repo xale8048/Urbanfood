@@ -1,13 +1,13 @@
 # URBANFOOD - Streetfood Foodcourt Plattform
 
-MVP-Geruest: oeffentliche Website, Catering-Anfrage, Dashboard mit Buchungen, Menue-Freigaben und Finanzuebersicht (Stand Phase 4a: Erlebnis-Catering + Mahnwesen).
+Testversion mit dem zusammengeführten Stand aus Phase 3 und Phase 4a: öffentliche Website, Erlebnis- und Catering-Anfragen, Kundenstatus, Buchungsverwaltung, Kalender, Benutzer- und Foodstandverwaltung, Menü-Freigaben sowie Finanzübersicht und Mahnwesen.
 
 ## 0. Schnellstart ohne lokale Installation (GitHub Codespace)
 
 Auch vom Handy/Tablet nutzbar, ganz ohne PC:
 
-1. In GitHub (github.com) eingeloggt das Repo `xale8048/urbanfood` oeffnen.
-2. Gruener Button **"<> Code"** -> Tab **"Codespaces"** -> **"Create codespace on main"**.
+1. In GitHub (github.com) eingeloggt das Repo `xale8048/Urbanfood` im Zweig `test/phase3-plus-4a` oeffnen.
+2. Gruener Button **"<> Code"** -> Tab **"Codespaces"** -> **"Create codespace on test/phase3-plus-4a"**.
 3. Warten: Der Codespace installiert alles automatisch (`scripts/dev-setup.sh`) –
    npm-Abhaengigkeiten, Datenbank (embedded PostgreSQL), Tabellen + Seed-Daten,
    danach startet der Dev-Server von selbst. Das dauert ein paar Minuten.
@@ -65,8 +65,13 @@ Seed-Logins (nur Entwicklung – vor Produktivbetrieb aendern!):
 | ADMIN    | jimmy@urbanfood.ch         | admin123   | alle Buchungen + Links + Zuweisung   |
 | VENDOR   | betreiber@bangkokbites.ch  | vendor123  | nur eigene Buchungen, bestaetigen    |
 
-## 4. Funktionen (Stand Phase 4a)
+## 4. Funktionen (Teststand Phase 3 + Phase 4a)
 
+- **Phase-3-Verwaltung**: Foodstände und Benutzer anlegen, bearbeiten und deaktivieren; Passwort-Reset; Buchungsdetails mit internen Notizen und Verlauf
+- **Kundenstatus**: persönlicher Status-Link ohne Kundenkonto; E-Mail-Entwürfe für Kunde, Admin und Betreiber
+- **Kalender**: kommende, vergangene und stornierte Buchungen; Betreiber sehen nur eigene Termine
+- **Erweiterte Menüs**: Verfügbarkeit, Allergene und Sortierreihenfolge bleiben Teil des Admin-Freigabeprozesses
+- **Sicherere Abläufe**: serverseitige Validierung, erlaubte Statusübergänge, Anfrage-Ratenlimit und Bestätigung erst nach ausdrücklichem POST-Klick
 - **Erlebnis-Catering (URBANFOOD-Vision)**: Catering ist mehr als Events –
   die Startseite praesentiert Signature-Erlebnisse (Candlelight Dinner zuhause,
   Familien-Erlebnis zuhause) mit direktem Anfrage-Link; im Anfrageformular wird
@@ -120,6 +125,5 @@ Seed-Logins (nur Entwicklung – vor Produktivbetrieb aendern!):
 
 - Bexio-Payload gegen Testfirma verifizieren, dann `BEXIO_API_KEY` setzen
 - Vendor-E-Mail-Adressen fuer alle 8 Foodstaende pflegen
-- Verbesserungsvorschlaege aus dem Kimi-Work-Chat einarbeiten (Phase 3+)
 - Erlebnis-Anfragen: Paketpreise/Anzahlungen fuer Candlelight- und Familien-Erlebnisse
 - Phase 4: Social-Media-KI-Assistenten, Statistiken, ggf. Online-Zahlung (Stripe/TWINT)
