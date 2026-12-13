@@ -1,15 +1,36 @@
 # URBANFOOD - Streetfood Foodcourt Plattform
 
-MVP-Geruest: oeffentliche Website, Catering-Anfrage, Dashboard mit Buchungen und Finanzuebersicht.
+MVP-Geruest: oeffentliche Website, Catering-Anfrage, Dashboard mit Buchungen, Menue-Freigaben und Finanzuebersicht (Stand Phase 3).
 
-## 1. Voraussetzungen
+## 0. Schnellstart ohne lokale Installation (GitHub Codespace)
+
+Auch vom Handy/Tablet nutzbar, ganz ohne PC:
+
+1. In GitHub (github.com) eingeloggt das Repo `xale8048/urbanfood` oeffnen.
+2. Gruener Button **"<> Code"** -> Tab **"Codespaces"** -> **"Create codespace on main"**.
+3. Warten: Der Codespace installiert alles automatisch (`scripts/dev-setup.sh`) –
+   npm-Abhaengigkeiten, Datenbank (embedded PostgreSQL), Tabellen + Seed-Daten,
+   danach startet der Dev-Server von selbst. Das dauert ein paar Minuten.
+4. Danach oeffnet sich Port 3000 automatisch im Browser
+   (URL in der Form `https://<name>-3000.app.github.dev`).
+5. Einloggen mit einem der Seed-Logins unten und loslegen.
+
+Hinweise:
+- Der Codespace wird nach ca. 30 Minuten Inaktivitaet angehalten; beim naechsten
+  Oeffnen laeuft der Setup-Skript erneut durch und der Server startet wieder.
+- E-Mails/Bexio laufen ohne API-Keys im Simulationsmodus (Ausgabe in der Konsole
+  des Codespaces, Reiter "Terminal" bzw. "Ports").
+
+## 1. Voraussetzungen (lokale Entwicklung)
 
 1. **Node.js** (LTS) und Git installieren
    - macOS: `brew install node git`
    - Windows: https://nodejs.org (LTS-Installer) + Git for Windows
-2. **Docker** (fuer PostgreSQL):
-   - macOS/Windows: Docker Desktop, https://www.docker.com/products/docker-desktop/
-   - Alternativ (ohne Docker): eigene PostgreSQL-16-Instanz und `DATABASE_URL` in `.env` anpassen
+2. **PostgreSQL 16** – entweder via **Docker** (Docker Desktop,
+   https://www.docker.com/products/docker-desktop/ + `docker compose up -d`),
+   oder **ohne Docker** via eingebetteter PostgreSQL:
+   `node scripts/start-db.mjs` (laeuft auch im Codespace automatisch).
+   Alternativ eigene PostgreSQL-Instanz und `DATABASE_URL` in `.env` anpassen.
 3. **VS Code**: https://code.visualstudio.com/
    Empfohlene Erweiterungen: "Prisma", "ES7+ React/Redux", "Docker".
 
@@ -17,7 +38,7 @@ MVP-Geruest: oeffentliche Website, Catering-Anfrage, Dashboard mit Buchungen und
 
 ```bash
 cp .env.example .env        # Schritt 1: Umgebungsvariablen
-docker compose up -d        # Schritt 2: PostgreSQL starten
+node scripts/start-db.mjs & # Schritt 2: PostgreSQL starten (ohne Docker)
 npm install                 # Schritt 3: Abhaengigkeiten (dauert beim ersten Mal)
 npx prisma db push          # Schritt 4: Datenbanktabellen anlegen
 npm run db:seed             # Schritt 5: 8 Foodstaende + Benutzer + Beispiel-Buchungen
@@ -28,6 +49,7 @@ Wichtige `.env`-Variablen (siehe `.env.example`):
 - `AUTH_SECRET` – Pflicht! Erzeugen mit: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
 - `APP_URL` – oeffentliche URL, wird in Bestaetigungs-Links eingesetzt
 - `RESEND_API_KEY` – optional; ohne Key werden E-Mails nur in die Konsole geschrieben
+- `BEXIO_API_KEY` – optional; ohne Key laeuft die Rechnungsstellung im Simulationsmodus
 - `SEED_ADMIN_PASSWORD` / `SEED_VENDOR_PASSWORD` – optional, sonst Defaults (siehe unten)
 
 ## 3. URLs & Logins
@@ -43,7 +65,7 @@ Seed-Logins (nur Entwicklung – vor Produktivbetrieb aendern!):
 | ADMIN    | jimmy@urbanfood.ch         | admin123   | alle Buchungen + Links + Zuweisung   |
 | VENDOR   | betreiber@bangkokbites.ch  | vendor123  | nur eigene Buchungen, bestaetigen    |
 
-## 4. Funktionen (Stand Phase 2)
+## 4. Funktionen (Stand Phase 3)
 
 - **Rollen**: ADMIN / VENDOR / CUSTOMER (Auth.js + JWT, Passwort-Hashes via bcrypt)
 - **Zuweisung**: Admin waehlt Foodstand -> Status ASSIGNED, E-Mail mit Details
@@ -59,6 +81,18 @@ Seed-Logins (nur Entwicklung – vor Produktivbetrieb aendern!):
   - ADMIN sieht "Freigaben"-Bereich im Dashboard: "Live schalten" (Entwurf
     uebernimmt) oder "Ablehnen" (Entwurf wird verworfen, Live bleibt)
   - Nur freigegebene Angebote mit Live-Version erscheinen auf der Website
+- **Finanzen (Phase 3)**:
+  - Abgeschlossene Buchungen koennen mit einem Klick verrechnet werden
+    ("Rechnung erstellen + senden"): Kontakt wird in Bexio gesucht/erstellt,
+    Rechnung erstellt und per E-Mail versendet
+  - Ohne `BEXIO_API_KEY` laeuft alles im Simulations-Modus (lokal erfasst,
+    API-Aufruf nur in die Konsole geschrieben)
+  - Finanz-Dashboard: Rechnungsvolumen, offene Betraege, Dein 30%-Anteil
+    (offen + total), Bezahlt-Status pro Rechnung umschalten
+  - Stornierte Buchungen koennen nicht verrechnet werden; erneutes Erstellen
+    aktualisiert die bestehende Rechnung (kein Duplikat)
+  - Achtung: Der Bexio-Payload (API v3) sollte vor Produktivbetrieb einmal
+    gegen eine echte Bexio-Testfirma geprueft werden
 - **Links-Sektion** im Dashboard (ADMIN): nur URLs, konfigurierbar ueber
   `DASHBOARD_LINKS` (JSON) oder `src/lib/links.ts`
 - **Rechte-Trennung**: API filtert nach Rolle; VENDOR kann nur eigene Buchungen
@@ -67,13 +101,16 @@ Seed-Logins (nur Entwicklung – vor Produktivbetrieb aendern!):
 ## 5. Architektur
 
 - Next.js 15 (App Router) + React 19 + TypeScript
-- PostgreSQL 16 via Prisma ORM
+- PostgreSQL 16 via Prisma ORM (eingebettete Instanz via `embedded-postgres`,
+  kein Docker noetig)
 - Auth.js v5 (Credentials, JWT-Sessions)
 - E-Mail: Resend (optional) oder Konsole
-- Bexio-Integration: geplant (Phase 3, Feld `Invoice.bexioId` bereits vorbereitet)
+- Bexio-Integration: API v3, Simulationsmodus ohne Key
 
-## 6. Naechste Schritte (Phase 3)
+## 6. Naechste Schritte
 
-- Bexio-Integration (Rechnungen erstellen/versenden, `bexioId` befuellen)
-- Finanz-Dashboard mit offenen Betraegen
+- Bexio-Payload gegen Testfirma verifizieren, dann `BEXIO_API_KEY` setzen
 - Vendor-E-Mail-Adressen fuer alle 8 Foodstaende pflegen
+- Zahlungserinnerungen (Mahnungen) aus dem Finanz-Dashboard
+- Verbesserungsvorschlaege aus dem Kimi-Work-Chat einarbeiten (Phase 3+)
+- Phase 4: Social-Media-KI-Assistenten, Statistiken, ggf. Online-Zahlung (Stripe/TWINT)
