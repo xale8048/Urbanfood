@@ -21,17 +21,34 @@ export const bookingRequestSchema = z.object({
   website: longText(200).optional().default(""),
 }).strict();
 
+const optionalEmailSchema = z.union([z.literal(""), emailSchema]).default("");
+const phoneSchema = z.string().trim().max(100).refine(
+  (value) => !value || /^[+0-9()\/\s.-]{5,100}$/.test(value),
+  "Bitte eine gültige Telefonnummer angeben",
+);
+const vendorIdsSchema = z.array(z.string().trim().min(1).max(100)).max(50).default([])
+  .transform((ids) => [...new Set(ids)]);
+
 export const bookingAdminSchema = z.object({
   customerName: shortText(120),
-  customerEmail: emailSchema,
+  customerCompany: longText(160).default(""),
+  customerEmail: optionalEmailSchema,
+  customerPhone: phoneSchema.default(""),
+  billingAddress: longText(2000).default(""),
+  eventAddress: longText(2000).default(""),
   eventDate: dateSchema,
   experience: z.enum(["EVENT", "CANDLELIGHT", "FAMILY", "BUSINESS"]),
   guests: z.coerce.number().int().min(1).max(100000),
   amountCents: z.coerce.number().int().min(0).max(1000000000),
   message: longText(5000),
   internalNotes: longText(10000),
+  vendorIds: vendorIdsSchema,
   status: z.enum(["REQUESTED", "ASSIGNED", "CONFIRMED", "COMPLETED", "CANCELLED"]),
-}).strict();
+}).strict().superRefine((data, context) => {
+  if (!data.customerEmail && !data.customerPhone) {
+    context.addIssue({ code: "custom", path: ["customerPhone"], message: "Bitte mindestens E-Mail oder Telefonnummer angeben" });
+  }
+});
 
 export const vendorSchema = z.object({
   name: shortText(120),
