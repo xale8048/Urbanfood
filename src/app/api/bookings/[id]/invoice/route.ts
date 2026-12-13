@@ -17,8 +17,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!booking) {
     return NextResponse.json({ error: "Buchung nicht gefunden" }, { status: 404 });
   }
-  if (booking.status === "CANCELLED") {
-    return NextResponse.json({ error: "Stornierte Buchung kann nicht verrechnet werden" }, { status: 400 });
+  if (booking.status !== "COMPLETED") {
+    return NextResponse.json({ error: "Nur abgeschlossene Buchungen können verrechnet werden" }, { status: 409 });
   }
 
   const text =
