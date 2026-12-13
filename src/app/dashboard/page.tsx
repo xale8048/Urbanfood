@@ -17,7 +17,7 @@ const STATUS_LABELS: Record<string, string> = {
   CANCELLED: "Storniert",
 };
 
-export const chf = (cents: number) => "CHF " + (cents / 100).toFixed(2);
+const chf = (cents: number) => "CHF " + (cents / 100).toFixed(2);
 
 export default async function DashboardPage() {
   const session = await auth();
