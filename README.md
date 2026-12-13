@@ -1,6 +1,6 @@
 # URBANFOOD - Streetfood Foodcourt Plattform
 
-Testversion mit dem zusammengeführten Stand aus Phase 3 und Phase 4a: öffentliche Website, Erlebnis- und Catering-Anfragen, Kundenstatus, Buchungsverwaltung, Kalender, Benutzer- und Foodstandverwaltung, Menü-Freigaben sowie Finanzübersicht und Mahnwesen.
+Testversion mit Phase A1: öffentliche Website, Erlebnis- und Catering-Anfragen, Kundenstatus, vollständige manuelle Buchungserfassung, mehrere Foodstände und separate Betreiber-Bestätigungen pro Catering, Buchungsverwaltung, Kalender, Benutzer- und Foodstandverwaltung, Menü-Freigaben sowie Finanzübersicht und Mahnwesen.
 
 ## 0. Schnellstart ohne lokale Installation (GitHub Codespace)
 
@@ -45,6 +45,8 @@ npm run db:seed             # Schritt 5: 8 Foodstaende + Benutzer + Beispiel-Buc
 npm run dev                 # Schritt 6: Server starten
 ```
 
+A1-Validierungstests lokal ausführen: `npm run test:a1`.
+
 Wichtige `.env`-Variablen (siehe `.env.example`):
 - `AUTH_SECRET` – Pflicht! Erzeugen mit: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
 - `APP_URL` – oeffentliche URL, wird in Bestaetigungs-Links eingesetzt
@@ -65,8 +67,11 @@ Seed-Logins (nur Entwicklung – vor Produktivbetrieb aendern!):
 | ADMIN    | jimmy@urbanfood.ch         | admin123   | alle Buchungen + Links + Zuweisung   |
 | VENDOR   | betreiber@bangkokbites.ch  | vendor123  | nur eigene Buchungen, bestaetigen    |
 
-## 4. Funktionen (Teststand Phase 3 + Phase 4a)
+## 4. Funktionen (Teststand Phase A1)
 
+- **Manuelle Admin-Buchung**: unter `/dashboard/buchungen/neu` können telefonische und persönliche Aufträge mit Firma, Kontakt, Telefon und/oder E-Mail, Rechnungs- und Veranstaltungsadresse, Betrag, Nachricht und internen Notizen erfasst werden; E-Mail oder Telefon genügt
+- **Mehrere Foodstände pro Catering**: gewünschte Stände sind im Buchungsformular mehrfach wählbar; bei der verbindlichen Zuweisung erhält jeder Betreiber einen eigenen Bestätigungs-Link
+- **Separate Betreiber-Zusagen**: jeder Stand bestätigt seinen Auftrag separat im Dashboard oder per Link; die Gesamtbuchung wird erst bestätigt, wenn alle zugewiesenen Stände zugesagt haben
 - **Phase-3-Verwaltung**: Foodstände und Benutzer anlegen, bearbeiten und deaktivieren; Passwort-Reset; Buchungsdetails mit internen Notizen und Verlauf
 - **Kundenstatus**: persönlicher Status-Link ohne Kundenkonto; E-Mail-Entwürfe für Kunde, Admin und Betreiber
 - **Kalender**: kommende, vergangene und stornierte Buchungen; Betreiber sehen nur eigene Termine
@@ -82,10 +87,12 @@ Seed-Logins (nur Entwicklung – vor Produktivbetrieb aendern!):
   Datum der Mahnungen werden pro Rechnung gespeichert und angezeigt;
   bezahlte Rechnungen koennen nicht gemahnt werden
 - **Rollen**: ADMIN / VENDOR / CUSTOMER (Auth.js + JWT, Passwort-Hashes via bcrypt)
-- **Zuweisung**: Admin waehlt Foodstand -> Status ASSIGNED, E-Mail mit Details
-  und Bestaetigungs-Link geht an den Betreiber (Resend oder Konsole)
+- **Zuweisung**: Admin waehlt einen oder mehrere Foodstaende -> Status ASSIGNED;
+  jeder Betreiber erhaelt eine E-Mail mit Details und eigenem Bestaetigungs-Link
+  (Resend oder Konsole). Eine Neuzuweisung ersetzt die bisherige Auswahl.
 - **Bestaetigung**: Betreiber klickt Link (/bestaetigen/TOKEN) oder bestaetigt
-  eingeloggt im Dashboard -> Status CONFIRMED; Link ist einmalig gueltig
+  eingeloggt im Dashboard; nach allen Einzelzusagen -> Status CONFIRMED;
+  jeder Link ist einmalig gueltig
 - **Ablauf**: Angefragt -> Zugewiesen -> Bestaetigt -> Abgeschlossen (oder Storniert)
 - **Menue-Verwaltung mit Freigabe-Workflow (Zwei-Spur-Modell)**:
   - VENDOR erstellt/bearbeitet Angebote (Name, Beschreibung, Kategorie, Preis)
