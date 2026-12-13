@@ -4,6 +4,7 @@ import { dashboardLinks } from "@/lib/links";
 import { redirect } from "next/navigation";
 import BookingRowActions from "./booking-actions";
 import MenuManager from "./menu-manager";
+import FinanceSection, { InvoiceDTO, CompletableDTO } from "./finance-section";
 import { toMenuDTO } from "@/lib/menu";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ const STATUS_LABELS: Record<string, string> = {
   CANCELLED: "Storniert",
 };
 
-const chf = (cents: number) => "CHF " + (cents / 100).toFixed(2);
+export const chf = (cents: number) => "CHF " + (cents / 100).toFixed(2);
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -79,6 +80,36 @@ export default async function DashboardPage() {
   });
   const menuDTO = menuItems.map(toMenuDTO);
 
+  // Finanzen (Phase 3): Rechnungen + abgeschlossene Buchungen ohne Rechnung
+  let invoiceDTO: InvoiceDTO[] = [];
+  let completableDTO: CompletableDTO[] = [];
+  if (role === "ADMIN") {
+    const invoices = await prisma.invoice.findMany({
+      include: { booking: true },
+      orderBy: { createdAt: "desc" },
+    });
+    invoiceDTO = invoices.map((i) => ({
+      id: i.id,
+      bookingId: i.bookingId,
+      customerName: i.booking.customerName,
+      eventDate: i.booking.eventDate.toLocaleDateString("de-CH"),
+      amountCents: i.amountCents,
+      shareCents: Math.round((i.amountCents * i.sharePercent) / 100),
+      paid: i.paid,
+      sentAt: i.sentAt ? i.sentAt.toLocaleDateString("de-CH") : null,
+      bexioId: i.bexioId,
+    }));
+    const completable = await prisma.booking.findMany({
+      where: { status: "COMPLETED", invoice: null },
+      orderBy: { eventDate: "asc" },
+    });
+    completableDTO = completable.map((b) => ({
+      id: b.id,
+      customerName: b.customerName,
+      eventDate: b.eventDate.toLocaleDateString("de-CH"),
+    }));
+  }
+
   return (
     <>
       <h1>
@@ -131,6 +162,9 @@ export default async function DashboardPage() {
         <>
           <h2>Freigaben ({menuDTO.length})</h2>
           <MenuManager role="ADMIN" items={menuDTO} />
+
+          <h2 style={{ marginTop: "2.5rem" }}>Finanzen</h2>
+          <FinanceSection invoices={invoiceDTO} completable={completableDTO} />
 
           <h2 style={{ marginTop: "2.5rem" }}>Links</h2>
           <ul>
