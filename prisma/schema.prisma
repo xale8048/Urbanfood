@@ -8,11 +8,11 @@ datasource db {
 }
 
 enum BookingStatus {
-  REQUESTED // Kunde hat angefragt
-  ASSIGNED  // Auftrag an Foodstand weitergeleitet
-  CONFIRMED // Foodstand hat bestätigt
-  COMPLETED // Durchgeführt
-  CANCELLED // Storniert
+  REQUESTED
+  ASSIGNED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
 }
 
 enum UserRole {
@@ -22,9 +22,9 @@ enum UserRole {
 }
 
 enum MenuStatus {
-  PENDING   // vom Betreiber erstellt/bearbeitet, wartet auf Admin-Freigabe
-  PUBLISHED // live auf der oeffentlichen Website
-  REJECTED  // vom Admin abgelehnt
+  PENDING
+  PUBLISHED
+  REJECTED
 }
 
 model Vendor {
@@ -44,19 +44,21 @@ model MenuItem {
   id          String     @id @default(cuid())
   vendorId    String
   vendor      Vendor     @relation(fields: [vendorId], references: [id])
-  // Freigegebene (live) Werte. name bleibt null, bis der Admin das erste Mal
-  // freigibt – die Live-Version bleibt bei Nachbearbeitung sichtbar.
   name        String?
   description String     @default("")
-  category    String     @default("") // z. B. Hauptgang, Dessert, Vegan
+  category    String     @default("")
   priceCents  Int        @default(0)
   status      MenuStatus @default(PENDING)
-  // Entwurf des Betreibers. draftName != null heisst: wartet auf Freigabe.
-  // Erst die Admin-Freigabe kopiert den Entwurf auf die Live-Werte.
+  available   Boolean @default(true)
+  allergens   String  @default("")
+  sortOrder   Int     @default(0)
   draftName        String?
   draftDescription String  @default("")
   draftCategory    String  @default("")
   draftPriceCents  Int     @default(0)
+  draftAvailable   Boolean @default(true)
+  draftAllergens   String  @default("")
+  draftSortOrder   Int     @default(0)
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 }
@@ -69,11 +71,11 @@ model Booking {
   guests        Int
   amountCents   Int           @default(0)
   message       String        @default("")
-  // Art des Anlasses: EVENT | CANDLELIGHT | FAMILY | BUSINESS
-  // (Candlelight-Dinner / Familien-Erlebnis zuhause = Kern der URBANFOOD-Vision)
   experience    String        @default("EVENT")
   status        BookingStatus @default(REQUESTED)
-  confirmToken  String?       @unique // Token fuer den Bestaetigungs-Link im E-Mail an den Betreiber
+  confirmToken  String?       @unique
+  publicToken   String        @unique @default(cuid())
+  internalNotes String        @default("")
   vendorId      String?
   vendor        Vendor?       @relation(fields: [vendorId], references: [id])
   invoice       Invoice?
@@ -86,13 +88,13 @@ model Invoice {
   id           String    @id @default(cuid())
   bookingId    String    @unique
   booking      Booking   @relation(fields: [bookingId], references: [id])
-  bexioId      Int?      // ID der Rechnung in Bexio (Phase 3)
+  bexioId      Int?
   amountCents  Int
-  sharePercent Int       @default(30) // Dein Anteil
+  sharePercent Int       @default(30)
   paid         Boolean   @default(false)
   sentAt       DateTime?
-  reminderCount Int      @default(0) // Anzahl versendeter Zahlungserinnerungen
-  remindedAt   DateTime? // letzte Zahlungserinnerung
+  reminderCount Int      @default(0)
+  remindedAt   DateTime?
   createdAt    DateTime  @default(now())
 }
 
@@ -101,6 +103,7 @@ model User {
   email        String   @unique
   passwordHash String
   role         UserRole @default(CUSTOMER)
+  active       Boolean  @default(true)
   vendorId     String?
   vendor       Vendor?  @relation(fields: [vendorId], references: [id])
   createdAt    DateTime @default(now())

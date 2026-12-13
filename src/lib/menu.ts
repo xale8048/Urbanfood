@@ -1,22 +1,21 @@
-// DTO und Mapping fuer die Zwei-Spur-Versionierung der Menue-Angebote:
-// Live-Werte (freigegeben) + Entwurf (wartet auf Admin-Freigabe).
 import type { MenuItem, Vendor } from "@prisma/client";
 
 export type MenuItemDTO = {
   id: string;
-  name: string | null;          // angezeigter Name: Entwurf, falls vorhanden
+  name: string | null;
   description: string;
   category: string;
   priceCents: number;
+  allergens: string;
+  sortOrder: number;
+  available: boolean;
   status: "PENDING" | "PUBLISHED" | "REJECTED";
-  hasDraft: boolean;            // true = Aenderung wartet auf Freigabe
-  hasLive: boolean;             // true = es gibt eine freigegebene Version
+  hasDraft: boolean;
+  hasLive: boolean;
   vendorName?: string;
 };
 
-export function toMenuDTO(
-  m: MenuItem & { vendor?: Pick<Vendor, "name"> }
-): MenuItemDTO {
+export function toMenuDTO(m: MenuItem & { vendor?: Pick<Vendor, "name"> }): MenuItemDTO {
   const hasDraft = m.draftName != null;
   return {
     id: m.id,
@@ -24,6 +23,9 @@ export function toMenuDTO(
     description: hasDraft ? m.draftDescription : m.description,
     category: hasDraft ? m.draftCategory : m.category,
     priceCents: hasDraft ? m.draftPriceCents : m.priceCents,
+    allergens: hasDraft ? m.draftAllergens : m.allergens,
+    sortOrder: hasDraft ? m.draftSortOrder : m.sortOrder,
+    available: hasDraft ? m.draftAvailable : m.available,
     status: hasDraft ? "PENDING" : m.status,
     hasDraft,
     hasLive: m.name != null,
