@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { notifyAdmin } from "@/lib/menu-notifications";
+import { notifyAdmin } from "../route";
 import { toMenuDTO } from "@/lib/menu";
 
 // PATCH /api/menu/[id]
