@@ -9,37 +9,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Credentials({
       name: "E-Mail & Passwort",
-      credentials: {
-        email: { label: "E-Mail", type: "email" },
-        password: { label: "Passwort", type: "password" },
-      },
+      credentials: { email: { label: "E-Mail", type: "email" }, password: { label: "Passwort", type: "password" } },
       async authorize(credentials) {
         const email = String(credentials?.email ?? "").toLowerCase().trim();
         const password = String(credentials?.password ?? "");
         if (!email || !password) return null;
-
         const user = await prisma.user.findUnique({ where: { email } });
-        if (!user) return null;
-
+        if (!user || !user.active) return null;
         const ok = await bcrypt.compare(password, user.passwordHash);
         if (!ok) return null;
-
-        return {
-          id: user.id,
-          email: user.email,
-          role: user.role,
-          vendorId: user.vendorId,
-        };
+        return { id: user.id, email: user.email, role: user.role, vendorId: user.vendorId };
       },
     }),
   ],
   callbacks: {
     jwt({ token, user }) {
-      if (user) {
-        token.uid = user.id;
-        token.role = user.role;
-        token.vendorId = user.vendorId ?? null;
-      }
+      if (user) { token.uid = user.id; token.role = user.role; token.vendorId = user.vendorId ?? null; }
       return token;
     },
     session({ session, token }) {
