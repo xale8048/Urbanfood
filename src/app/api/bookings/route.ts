@@ -4,12 +4,13 @@ import { prisma } from "@/lib/db";
 import { notifyBookingCreated, publicStatusUrl } from "@/lib/booking-notifications";
 import { allowBookingRequest } from "@/lib/rate-limit";
 import { bookingRequestSchema, validationMessage } from "@/lib/validation";
+import { bookingVendorInclude, vendorBookingWhere } from "@/lib/booking-vendors";
 
 export async function GET() {
   const user = await currentDatabaseUser();
   if (!user) return NextResponse.json({ error: "Nicht eingeloggt" }, { status: 401 });
-  const where = user.role === "VENDOR" ? { vendorId: user.vendorId ?? "" } : user.role === "CUSTOMER" ? { customerEmail: user.email } : {};
-  return NextResponse.json(await prisma.booking.findMany({ where, include: { vendor: true }, orderBy: { createdAt: "desc" } }));
+  const where = user.role === "VENDOR" ? vendorBookingWhere(user.vendorId ?? "") : user.role === "CUSTOMER" ? { customerEmail: user.email } : {};
+  return NextResponse.json(await prisma.booking.findMany({ where, include: bookingVendorInclude, orderBy: { createdAt: "desc" } }));
 }
 
 export async function POST(req: NextRequest) {
@@ -29,8 +30,13 @@ export async function POST(req: NextRequest) {
     if (!vendor) return NextResponse.json({ error: "Foodstand nicht gefunden" }, { status: 400 });
   }
   const booking = await prisma.booking.create({
-    data: { customerName: data.customerName, customerEmail: data.customerEmail, eventDate, experience: data.experience, guests: data.guests, amountCents: data.amountCents, message: data.message, vendorId: data.vendorId || null },
-    include: { vendor: true },
+    data: {
+      customerName: data.customerName, customerEmail: data.customerEmail, eventDate,
+      experience: data.experience, guests: data.guests, amountCents: data.amountCents,
+      message: data.message, vendorId: data.vendorId || null,
+      vendorAssignments: data.vendorId ? { create: { vendorId: data.vendorId, status: "REQUESTED" } } : undefined,
+    },
+    include: bookingVendorInclude,
   });
   await prisma.activity.create({ data: { action: "BOOKING_CREATED", details: `Öffentliche Anfrage von ${booking.customerName}`, bookingId: booking.id } });
   const mails = await notifyBookingCreated(booking);
