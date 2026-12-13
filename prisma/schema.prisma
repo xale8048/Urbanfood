@@ -69,6 +69,9 @@ model Booking {
   guests        Int
   amountCents   Int           @default(0)
   message       String        @default("")
+  // Art des Anlasses: EVENT | CANDLELIGHT | FAMILY | BUSINESS
+  // (Candlelight-Dinner / Familien-Erlebnis zuhause = Kern der URBANFOOD-Vision)
+  experience    String        @default("EVENT")
   status        BookingStatus @default(REQUESTED)
   confirmToken  String?       @unique // Token fuer den Bestaetigungs-Link im E-Mail an den Betreiber
   vendorId      String?
@@ -88,6 +91,8 @@ model Invoice {
   sharePercent Int       @default(30) // Dein Anteil
   paid         Boolean   @default(false)
   sentAt       DateTime?
+  reminderCount Int      @default(0) // Anzahl versendeter Zahlungserinnerungen
+  remindedAt   DateTime? // letzte Zahlungserinnerung
   createdAt    DateTime  @default(now())
 }
 

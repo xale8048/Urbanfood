@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { EXPERIENCES } from "@/lib/experiences";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,28 @@ export default async function HomePage() {
         <p>8 Kuechen. 8 Laender. Ein Foodcourt.</p>
         <a className="btn" href="/anfrage">Catering anfragen</a>
       </section>
+
+      <section id="erlebnisse">
+        <h2>Catering ist mehr als ein Fest</h2>
+        <p style={{ maxWidth: "640px" }}>
+          Die meisten denken bei Catering an Hochzeiten und Bankette. URBANFOOD
+          denkt weiter: Unsere Foodstands kreieren unvergessliche Erlebnisse
+          direkt bei dir zuhause – vom Candlelight-Dinner unter Sternen bis zum
+          Familienfest am eigenen Tisch.
+        </p>
+        <div className="grid">
+          {EXPERIENCES.filter((e) => e.highlight).map((e) => (
+            <div key={e.value} className="card highlight">
+              <h3>{e.label}</h3>
+              <p>{e.teaser}</p>
+              <a className="btn" href={`/anfrage?erlebnis=${e.value}`}>
+                Dieses Erlebnis anfragen
+              </a>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <section id="staende" className="grid">
         {vendors.map((v) => (
           <div key={v.id} className="card">
