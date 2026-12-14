@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import BookingRowActions from "./booking-actions";
 import MenuManager from "./menu-manager";
 import FinanceSection, { InvoiceDTO, CompletableDTO } from "./finance-section";
+import AgentSection, { AgentDTO, AgentTaskDTO } from "./agent-section";
+import ProjectSection, { ProjectDTO } from "./project-section";
 import { toMenuDTO } from "@/lib/menu";
 import { experienceLabel } from "@/lib/experiences";
 
@@ -87,6 +89,9 @@ export default async function DashboardPage() {
   // Finanzen (Phase 3): Rechnungen + abgeschlossene Buchungen ohne Rechnung
   let invoiceDTO: InvoiceDTO[] = [];
   let completableDTO: CompletableDTO[] = [];
+  let agentDTO: AgentDTO[] = [];
+  let taskDTO: AgentTaskDTO[] = [];
+  let projectDTO: ProjectDTO[] = [];
   if (role === "ADMIN") {
     const invoices = await prisma.invoice.findMany({
       include: { booking: true },
@@ -113,6 +118,48 @@ export default async function DashboardPage() {
       id: b.id,
       customerName: b.customerName,
       eventDate: b.eventDate.toLocaleDateString("de-CH"),
+    }));
+
+    const agents = await prisma.agent.findMany({
+      where: { active: true },
+      include: { tasks: { where: { status: { notIn: ["DONE", "DISMISSED"] } } } },
+      orderBy: { key: "asc" },
+    });
+    agentDTO = agents.map((a) => ({
+      id: a.id,
+      key: a.key,
+      name: a.name,
+      focus: a.focus,
+      duties: a.duties.split(",").map((d) => d.trim()).filter(Boolean),
+      openTasks: a.tasks.length,
+    }));
+
+    const tasks = await prisma.agentTask.findMany({
+      where: { status: { notIn: ["DONE", "DISMISSED"] } },
+      include: { agent: { select: { name: true } } },
+      orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+    });
+    taskDTO = tasks.map((t) => ({
+      id: t.id,
+      agentId: t.agentId,
+      agentName: t.agent.name,
+      title: t.title,
+      details: t.details,
+      draft: t.draft,
+      priority: t.priority,
+      status: t.status,
+    }));
+
+    const projects = await prisma.project.findMany({ orderBy: { createdAt: "desc" } });
+    projectDTO = projects.map((p) => ({
+      id: p.id,
+      name: p.name,
+      type: p.type,
+      status: p.status,
+      description: p.description,
+      budgetCents: p.budgetCents,
+      startDate: p.startDate ? p.startDate.toLocaleDateString("de-CH") : null,
+      endDate: p.endDate ? p.endDate.toLocaleDateString("de-CH") : null,
     }));
   }
 
@@ -173,6 +220,12 @@ export default async function DashboardPage() {
         <>
           <h2>Freigaben ({menuDTO.length})</h2>
           <MenuManager role="ADMIN" items={menuDTO} />
+
+          <h2 style={{ marginTop: "2.5rem" }}>Agenten</h2>
+          <AgentSection agents={agentDTO} tasks={taskDTO} />
+
+          <h2 style={{ marginTop: "2.5rem" }}>Projekte</h2>
+          <ProjectSection projects={projectDTO} />
 
           <h2 style={{ marginTop: "2.5rem" }}>Finanzen</h2>
           <FinanceSection invoices={invoiceDTO} completable={completableDTO} />

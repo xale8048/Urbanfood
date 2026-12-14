@@ -22,6 +22,7 @@ export default async function HomePage() {
   }
 
   const chf = (cents: number) => "CHF " + (cents / 100).toFixed(2);
+  const initials = (name: string) => name.trim().charAt(0).toUpperCase();
 
   return (
     <>
@@ -52,29 +53,77 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section id="staende" className="grid">
-        {vendors.map((v) => (
-          <div key={v.id} className="card">
-            <h2>{v.name}</h2>
-            <p className="cuisine">{v.cuisine}</p>
-            <p>{v.description}</p>
-            {byVendor.get(v.id) && (
-              <ul className="menu-list">
-                {byVendor.get(v.id)!.map((m) => (
-                  <li key={m.id}>
-                    <span>
-                      <strong>{m.name}</strong>
-                      {m.category ? <em> ({m.category})</em> : null}
-                      {m.description ? <small>{m.description}</small> : null}
-                      {m.allergens ? <small>Allergene: {m.allergens}</small> : null}
+      <section id="staende">
+        <h2>Unsere 8 Foodstände</h2>
+        <p style={{ color: "#8f867a", fontSize: "0.95rem" }}>
+          Studierende aufgepasst: Mit gültigem Studentenausweis gibt es bei
+          allen Ständen ein Dosengetränk gratis zu jedem Menü.
+        </p>
+        <div className="grid">
+          {vendors.map((v) => (
+            <div key={v.id} className="card">
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <div
+                  style={{
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "50%",
+                    background: "#2c2620",
+                    color: "#ffb347",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontWeight: 700,
+                    fontSize: "1.1rem",
+                    flexShrink: 0,
+                  }}
+                >
+                  {initials(v.name)}
+                </div>
+                <div>
+                  <h2 style={{ margin: 0 }}>{v.name}</h2>
+                  <p className="cuisine" style={{ margin: 0 }}>{v.cuisine}</p>
+                </div>
+              </div>
+              <p>{v.description}</p>
+              {v.specialties && (
+                <div style={{ fontSize: "0.85rem", marginBottom: "8px" }}>
+                  <span style={{ color: "#8f867a" }}>Signature: </span>
+                  {v.specialties.split(",").map((s) => s.trim()).filter(Boolean).map((s) => (
+                    <span
+                      key={s}
+                      style={{
+                        display: "inline-block",
+                        background: "#2c2620",
+                        borderRadius: "6px",
+                        padding: "2px 8px",
+                        margin: "2px 4px 2px 0",
+                        fontSize: "0.8rem",
+                      }}
+                    >
+                      {s}
                     </span>
-                    <span className="price">{chf(m.priceCents)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
+                  ))}
+                </div>
+              )}
+              {byVendor.get(v.id) && (
+                <ul className="menu-list">
+                  {byVendor.get(v.id)!.map((m) => (
+                    <li key={m.id}>
+                      <span>
+                        <strong>{m.name}</strong>
+                        {m.category ? <em> ({m.category})</em> : null}
+                        {m.description ? <small>{m.description}</small> : null}
+                        {m.allergens ? <small>Allergene: {m.allergens}</small> : null}
+                      </span>
+                      <span className="price">{chf(m.priceCents)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
       </section>
     </>
   );

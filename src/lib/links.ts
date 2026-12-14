@@ -7,7 +7,8 @@ const DEFAULT_LINKS: DashLink[] = [
   { label: "Hostpoint Control Panel", url: "https://admin.hostpoint.ch" },
   { label: "Hostpoint Webmail", url: "https://webmail.hostpoint.ch" },
   { label: "Bexio", url: "https://www.bexio.com" },
-  { label: "GitHub Repository", url: "https://github.com" },
+  { label: "Google Unternehmensprofil", url: "https://business.google.com" },
+  { label: "GitHub Repository", url: "https://github.com/xale8048/urbanfood" },
 ];
 
 export function dashboardLinks(): DashLink[] {
