@@ -219,8 +219,9 @@ async function main() {
   for (const t of demoTasks) {
     const existing = await prisma.agentTask.findFirst({ where: { title: t.title } });
     if (existing) continue;
+    const { agentKey, ...task } = t;
     await prisma.agentTask.create({
-      data: { ...t, agentId: agentByKey.get(t.agentKey)! },
+      data: { ...task, agentId: agentByKey.get(agentKey)! },
     });
   }
 
