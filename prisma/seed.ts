@@ -3,62 +3,236 @@ import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
+// Die 8 echten URBANFOOD-Stände (Phase 5: echtes Stand-Branding).
+// Bangkok Bites bleibt an Index 0, weil Login/Beispielbuchungen darauf zeigen.
 const vendors = [
-  { name: "Bangkok Bites", cuisine: "Thai Streetfood", description: "Pad Thai, Som Tam und Currys frisch vom Wok." },
-  { name: "La Taverna Mexicana", cuisine: "Mexikanisch", description: "Tacos, Burritos und Quesadillas mit hausgemachten Salsas." },
-  { name: "Pasta Nonna", cuisine: "Italienisch", description: "Frische Pasta und Pinsa nach Familienrezept." },
-  { name: "Seoul Kitchen", cuisine: "Koreanisch", description: "Korean Fried Chicken, Bibimbap und Mandu." },
-  { name: "Levante", cuisine: "Orientalisch", description: "Falafel, Shawarma und Mezze-Platten." },
-  { name: "Burgerwerk", cuisine: "Burger & Fries", description: "Smash Burger, Loaded Fries und Milkshakes." },
-  { name: "Sushi Go", cuisine: "Japanisch", description: "Sushi-Boxen, Poke Bowls und Gyoza." },
-  { name: "Veggie Vibes", cuisine: "Pflanzlich", description: "Vegane Bowls, Wraps und Desserts." },
+  {
+    name: "Bangkok Bites",
+    cuisine: "Thai",
+    description: "Authentisches Thai Streetfood – frisch vom Wok, feurig und aromatisch.",
+    specialties: "Pad Thai, Som Tam, Rotes Curry",
+    email: "betreiber@bangkokbites.ch",
+  },
+  {
+    name: "Casa Nonna",
+    cuisine: "Italienisch",
+    description: "La dolce vita auf dem Teller – nach Familienrezepten, mit Liebe gemacht.",
+    specialties: "Pinsa, frische Pasta, Tiramisù",
+  },
+  {
+    name: "Elia",
+    cuisine: "Griechisch",
+    description: "Mittelmeer-Feeling mit Olivenöl, Zitrone und Oregano – wie an der Taverne.",
+    specialties: "Gyros, Souvlaki, Mezze-Platte",
+  },
+  {
+    name: "Karahi House",
+    cuisine: "Indisch & Pakistanisch",
+    description: "Feurige Currys und duftender Reis – gewürzt wie in Lahore und Delhi.",
+    specialties: "Chicken Karahi, Biryani, Naan",
+  },
+  {
+    name: "Kiiro",
+    cuisine: "Japanisch",
+    description: "Präzision und Leichtigkeit – Sushi, Ramen und mehr, ästhetisch serviert.",
+    specialties: "Sushi-Boxen, Ramen, Gyoza",
+  },
+  {
+    name: "Momo Bar",
+    cuisine: "Himalaya",
+    description: "Zarte Teigtaschen und würzige Chutneys – Streetfood aus dem Himalaya.",
+    specialties: "Gedämpfte Momos, Frittierte Momos, Chutneys",
+  },
+  {
+    name: "Smashwerk",
+    cuisine: "Smashburger",
+    description: "Knusprige Smashes auf dem Plancha-Grill – schlicht, ehrlich, extrem gut.",
+    specialties: "Double Smash, Loaded Fries, Milkshakes",
+  },
+  {
+    name: "Wokfire",
+    cuisine: "Asia Wok",
+    description: "Feuer, Rauch und scharfe Kessel – asiatisches Wok-Handwerk in Aktion.",
+    specialties: "Wok-Gerichte, Poke Bowls, Kimchi Fries",
+  },
 ];
 
+const agents = [
+  {
+    key: "kompass",
+    name: 'Agent "Kompass"',
+    focus: "Betrieb · intern",
+    duties:
+      "Buchungen überwachen,Finanzen prüfen (Mahnungs-Vorschläge, Bexio-Abgleich),Betreiber koordinieren (Menü-Freigaben, Verfügbarkeiten),Projekte & Aufgaben pflegen,Wochenbericht erstellen",
+  },
+  {
+    key: "flame",
+    name: 'Agent "Flame"',
+    focus: "Kunden & Marketing · extern",
+    duties:
+      "Anfragen beantworten (Standardfragen),Offerten entwerfen,Social-Media-Posts vorbereiten,Google-Unternehmensprofil pflegen,Bewertungen beantworten (Entwurf)",
+  },
+];
+
+const demoTasks = [
+  {
+    agentKey: "kompass",
+    title: "Wochenbericht KW 51 erstellen",
+    details: "Umsatz, Buchungen, aktive Deals und Auffälligkeiten der Woche zusammenfassen.",
+    priority: "NORMAL",
+    status: "QUEUED",
+  },
+  {
+    agentKey: "kompass",
+    title: "Mahnung für überfällige Rechnung prüfen",
+    details: "Rechnung INV-1043 ist seit 30 Tagen offen – Mahnungs-Entwurf prüfen lassen.",
+    draft:
+      "Betreff: Zahlungserinnerung Rechnung INV-1043\n\nSehr geehrte Damen und Herren\n\nBei der Prüfung unserer Buchhaltung haben wir festgestellt, dass die oben genannte Rechnung noch aussteht...",
+    priority: "HIGH",
+    status: "DRAFT",
+  },
+  {
+    agentKey: "flame",
+    title: "Google-Unternehmensprofil aktualisieren",
+    details:
+      "Öffnungszeiten, Fotos und Beschreibung von URBANFOOD im Google-Profil aktualisieren – erste richtige Aufgabe für Flame.",
+    priority: "HIGH",
+    status: "QUEUED",
+  },
+  {
+    agentKey: "flame",
+    title: "Post-Entwurf: Candlelight-Dinner im Februar",
+    details: "Instagram-Post für das Candlelight-Erlebnis rund um Valentinstag vorbereiten.",
+    draft:
+      "Rosenblätter, Kerzenschein, 5 Gänge – und du musst nicht mal das Haus verlassen. Unser Candlelight-Dinner bringt das Restaurant zu euch nach Hause. 💛",
+    priority: "NORMAL",
+    status: "DRAFT",
+  },
+] as const;
+
+const demoProjects = [
+  {
+    name: "Standort Zürich West",
+    type: "LOCATION",
+    status: "ACTIVE",
+    description: "Zweiter URBANFOOD-Foodcourt – Standortsuche und Mietverhandlungen.",
+    budgetCents: 50000000,
+    startDate: new Date(Date.now() - 30 * 86400000),
+    endDate: null,
+  },
+  {
+    name: "Website live schalten",
+    type: "OTHER",
+    status: "PLANNING",
+    description: "Hosting-Entscheid finalisieren (Hostpoint Cloud Server), DNS umstellen, Go-Live.",
+    budgetCents: 500000,
+    startDate: null,
+    endDate: null,
+  },
+  {
+    name: "Weihnachts-Gutscheine",
+    type: "CAMPAIGN",
+    status: "IDEA",
+    description: "Erlebnis-Gutscheine als Weihnachtsgeschenk verkaufbar machen.",
+    budgetCents: 0,
+    startDate: null,
+    endDate: null,
+  },
+] as const;
+
 async function main() {
+  // Stände anlegen bzw. aktualisieren
   for (const v of vendors) {
-    await prisma.vendor.upsert({ where: { name: v.name }, update: {}, create: v });
+    await prisma.vendor.upsert({
+      where: { name: v.name },
+      update: {
+        cuisine: v.cuisine,
+        description: v.description,
+        specialties: v.specialties,
+        email: v.email ?? "",
+        active: true,
+      },
+      create: v,
+    });
   }
-  const all = await prisma.vendor.findMany();
 
-  await prisma.booking.create({
-    data: {
-      customerName: "Beispiel AG",
-      customerEmail: "events@beispiel.ch",
-      eventDate: new Date(Date.now() + 14 * 86400000),
-      guests: 80,
-      amountCents: 240000, // CHF 2400.00
-      message: "Firmenanlass, Abendverpflegung für 80 Personen.",
-      vendorId: all[0].id,
-      status: "CONFIRMED",
-    },
+  // Alte Beispiel-Stände (aus Phase 1) deaktivieren, damit nur die 8 echten
+  // auf der Website erscheinen. Buchungen auf alten Ständen bleiben erhalten.
+  const newNames = vendors.map((v) => v.name);
+  await prisma.vendor.updateMany({
+    where: { name: { notIn: newNames } },
+    data: { active: false },
   });
 
-  await prisma.booking.create({
-    data: {
-      customerName: "Familie Brunner",
-      customerEmail: "brunner@example.ch",
-      eventDate: new Date(Date.now() + 21 * 86400000),
-      guests: 45,
-      amountCents: 135000,
-      message: "Geburtstag im Garten, Fingerfood gewünscht.",
-      vendorId: all[5].id,
-      status: "ASSIGNED",
-    },
-  });
+  const all = await prisma.vendor.findMany({ where: { active: true } });
+  const bangkok = all.find((v) => v.name === "Bangkok Bites");
+  const momoBar = all.find((v) => v.name === "Momo Bar");
+  if (!bangkok || !momoBar) throw new Error("Demo-Foodstände fehlen nach dem Seed.");
 
-  await prisma.booking.create({
-    data: {
-      customerName: "Stadt Zürich, Amt für Sport",
-      customerEmail: "sport@stadtzh.ch",
-      eventDate: new Date(Date.now() + 30 * 86400000),
-      guests: 150,
-      amountCents: 0, // Offerte noch ausstehend
-      message: "Stadtfest, noch kein Budget fixiert.",
-    },
+  const exampleBooking = await prisma.booking.findFirst({
+    where: { customerEmail: "events@beispiel.ch", message: "Firmenanlass, Abendverpflegung für 80 Personen." },
   });
+  if (!exampleBooking) {
+    await prisma.booking.create({
+      data: {
+        customerName: "Beispiel AG",
+        customerEmail: "events@beispiel.ch",
+        eventDate: new Date(Date.now() + 14 * 86400000),
+        guests: 80,
+        amountCents: 240000,
+        message: "Firmenanlass, Abendverpflegung für 80 Personen.",
+        vendorId: bangkok.id,
+        status: "CONFIRMED",
+      },
+    });
+  }
 
-  // Benutzer fuer Phase 2 (Login mit Rollen)
-  // ACHTUNG: Nur fuer die Entwicklung – Passworte vor Produktivbetrieb aendern!
+  const brunnerBooking = await prisma.booking.findFirst({
+    where: { customerEmail: "brunner@example.ch", message: "Geburtstag im Garten, Fingerfood gewünscht." },
+  });
+  if (!brunnerBooking) {
+    await prisma.booking.create({
+      data: {
+        customerName: "Familie Brunner",
+        customerEmail: "brunner@example.ch",
+        eventDate: new Date(Date.now() + 21 * 86400000),
+        guests: 45,
+        amountCents: 135000,
+        message: "Geburtstag im Garten, Fingerfood gewünscht.",
+        vendorId: momoBar.id,
+        status: "ASSIGNED",
+      },
+    });
+  }
+
+  // Phase 5: Agenten anlegen
+  for (const a of agents) {
+    await prisma.agent.upsert({
+      where: { key: a.key },
+      update: { name: a.name, focus: a.focus, duties: a.duties },
+      create: a,
+    });
+  }
+  const agentByKey = new Map((await prisma.agent.findMany()).map((a) => [a.key, a.id]));
+
+  // Phase 5: Demo-Aufgaben (bei mehrfachem Seed nicht duplizieren)
+  for (const t of demoTasks) {
+    const existing = await prisma.agentTask.findFirst({ where: { title: t.title } });
+    if (existing) continue;
+    await prisma.agentTask.create({
+      data: { ...t, agentId: agentByKey.get(t.agentKey)! },
+    });
+  }
+
+  // Phase 5: Beispiel-Projekte
+  for (const p of demoProjects) {
+    const existing = await prisma.project.findFirst({ where: { name: p.name } });
+    if (existing) continue;
+    await prisma.project.create({ data: p });
+  }
+
+  // Benutzer für Login mit Rollen
+  // ACHTUNG: Nur für die Entwicklung – Passworte vor Produktivbetrieb ändern!
   const adminHash = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD ?? "admin123", 10);
   await prisma.user.upsert({
     where: { email: "jimmy@urbanfood.ch" },
@@ -66,28 +240,20 @@ async function main() {
     create: { email: "jimmy@urbanfood.ch", passwordHash: adminHash, role: "ADMIN" },
   });
 
-  // Demo-Vendor-Login fuer den ersten Foodstand
   const vendorHash = await bcrypt.hash(process.env.SEED_VENDOR_PASSWORD ?? "vendor123", 10);
   await prisma.user.upsert({
     where: { email: "betreiber@bangkokbites.ch" },
-    update: { passwordHash: vendorHash, role: "VENDOR", vendorId: all[0].id },
+    update: { passwordHash: vendorHash, role: "VENDOR", vendorId: bangkok.id },
     create: {
       email: "betreiber@bangkokbites.ch",
       passwordHash: vendorHash,
       role: "VENDOR",
-      vendorId: all[0].id,
+      vendorId: bangkok.id,
     },
   });
 
-  // E-Mail-Adressen der Beispiel-Betreiber hinterlegen (fuer Weiterleitung)
-  await prisma.vendor.update({
-    where: { id: all[0].id },
-    data: { email: "betreiber@bangkokbites.ch" },
-  });
-
-  console.log("Seed fertig:", all.length, "Foodstaende, 2 Benutzer angelegt.");
+  console.log("Seed fertig:", all.length, "echte Stände,", agents.length, "Agenten.");
   console.log("Admin: jimmy@urbanfood.ch / admin123 (oder SEED_ADMIN_PASSWORD)");
-  console.log("Vendor: betreiber@bangkokbites.ch / vendor123 (oder SEED_VENDOR_PASSWORD)");
 }
 
 main().finally(() => prisma.$disconnect());

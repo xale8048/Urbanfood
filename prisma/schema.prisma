@@ -27,11 +27,40 @@ enum MenuStatus {
   REJECTED
 }
 
+enum AgentTaskStatus {
+  QUEUED
+  DRAFT
+  APPROVED
+  DONE
+  DISMISSED
+}
+
+enum AgentTaskPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum ProjectStatus {
+  IDEA
+  PLANNING
+  ACTIVE
+  DONE
+}
+
+enum ProjectType {
+  LOCATION
+  EVENT
+  CAMPAIGN
+  OTHER
+}
+
 model Vendor {
   id                 String          @id @default(cuid())
   name               String          @unique
   cuisine            String
   description        String
+  specialties        String          @default("")
   email              String          @default("")
   active             Boolean         @default(true)
   createdAt          DateTime        @default(now())
@@ -138,4 +167,41 @@ model Activity {
   bookingId String?
   booking   Booking? @relation(fields: [bookingId], references: [id])
   createdAt DateTime @default(now())
+}
+
+model Agent {
+  id        String      @id @default(cuid())
+  key       String      @unique
+  name      String
+  focus     String      @default("")
+  duties    String      @default("")
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  tasks     AgentTask[]
+}
+
+model AgentTask {
+  id        String            @id @default(cuid())
+  agentId   String
+  agent     Agent             @relation(fields: [agentId], references: [id])
+  title     String
+  details   String            @default("")
+  draft     String            @default("")
+  priority  AgentTaskPriority @default(NORMAL)
+  status    AgentTaskStatus   @default(QUEUED)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  name        String
+  type        ProjectType   @default(OTHER)
+  status      ProjectStatus @default(IDEA)
+  description String        @default("")
+  budgetCents Int           @default(0)
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 }
