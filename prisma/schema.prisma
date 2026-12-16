@@ -19,6 +19,7 @@ enum UserRole {
   ADMIN
   VENDOR
   CUSTOMER
+  STAFF // Mitarbeiterin URBANFOOD & Coffee
 }
 
 enum MenuStatus {
@@ -27,32 +28,59 @@ enum MenuStatus {
   REJECTED  // vom Admin abgelehnt
 }
 
+enum AgentTaskStatus {
+  QUEUED    // wartet auf Bearbeitung
+  DRAFT     // Entwurf fertig – wartet auf Jimmys Freigabe
+  APPROVED  // freigegeben, wartet auf Ausführung
+  DONE      // ausgeführt
+  DISMISSED // abgelehnt
+}
+
+enum AgentTaskPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum ProjectStatus {
+  IDEA
+  PLANNING
+  ACTIVE
+  DONE
+}
+
+enum ProjectType {
+  LOCATION // neuer URBANFOOD-Standort
+  EVENT
+  CAMPAIGN
+  OTHER
+}
+
 model Vendor {
   id          String    @id @default(cuid())
   name        String    @unique
   cuisine     String
   description String
+  specialties String    @default("") // kommagetrennte Signature-Gerichte
   email       String    @default("")
   active      Boolean   @default(true)
   createdAt   DateTime  @default(now())
   bookings    Booking[]
   users       User[]
   menuItems   MenuItem[]
+  documents   DocumentVendor[]
+  tasks       VendorTask[]
 }
 
 model MenuItem {
   id          String     @id @default(cuid())
   vendorId    String
   vendor      Vendor     @relation(fields: [vendorId], references: [id])
-  // Freigegebene (live) Werte. name bleibt null, bis der Admin das erste Mal
-  // freigibt – die Live-Version bleibt bei Nachbearbeitung sichtbar.
   name        String?
   description String     @default("")
-  category    String     @default("") // z. B. Hauptgang, Dessert, Vegan
+  category    String     @default("")
   priceCents  Int        @default(0)
   status      MenuStatus @default(PENDING)
-  // Entwurf des Betreibers. draftName != null heisst: wartet auf Freigabe.
-  // Erst die Admin-Freigabe kopiert den Entwurf auf die Live-Werte.
   draftName        String?
   draftDescription String  @default("")
   draftCategory    String  @default("")
@@ -69,11 +97,9 @@ model Booking {
   guests        Int
   amountCents   Int           @default(0)
   message       String        @default("")
-  // Art des Anlasses: EVENT | CANDLELIGHT | FAMILY | BUSINESS
-  // (Candlelight-Dinner / Familien-Erlebnis zuhause = Kern der URBANFOOD-Vision)
   experience    String        @default("EVENT")
   status        BookingStatus @default(REQUESTED)
-  confirmToken  String?       @unique // Token fuer den Bestaetigungs-Link im E-Mail an den Betreiber
+  confirmToken  String?       @unique
   vendorId      String?
   vendor        Vendor?       @relation(fields: [vendorId], references: [id])
   invoice       Invoice?
@@ -86,13 +112,13 @@ model Invoice {
   id           String    @id @default(cuid())
   bookingId    String    @unique
   booking      Booking   @relation(fields: [bookingId], references: [id])
-  bexioId      Int?      // ID der Rechnung in Bexio (Phase 3)
+  bexioId      Int?
   amountCents  Int
-  sharePercent Int       @default(30) // Dein Anteil
+  sharePercent Int       @default(30)
   paid         Boolean   @default(false)
   sentAt       DateTime?
-  reminderCount Int      @default(0) // Anzahl versendeter Zahlungserinnerungen
-  remindedAt   DateTime? // letzte Zahlungserinnerung
+  reminderCount Int      @default(0)
+  remindedAt   DateTime?
   createdAt    DateTime  @default(now())
 }
 
@@ -113,4 +139,166 @@ model Activity {
   bookingId String?
   booking   Booking? @relation(fields: [bookingId], references: [id])
   createdAt DateTime @default(now())
+}
+
+// Phase 5: Agenten-System. Die "Agenten" sind Konfigurationseintraege
+// (kompass = Betrieb/intern, flame = Kunden & Marketing/extern).
+// Die eigentliche Arbeit erledigen KI-Agenten ausserhalb; hier im
+// Dashboard laufen sie als Aufgaben-Queue mit Freigabe-Workflow.
+model Agent {
+  id        String      @id @default(cuid())
+  key       String      @unique
+  name      String
+  focus     String      @default("")
+  duties    String      @default("") // kommagetrennte Aufgabenliste
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  tasks     AgentTask[]
+}
+
+model AgentTask {
+  id        String            @id @default(cuid())
+  agentId   String
+  agent     Agent             @relation(fields: [agentId], references: [id])
+  title     String
+  details   String            @default("")
+  draft     String            @default("") // erarbeiteter Entwurf (z. B. E-Mail, Post)
+  priority  AgentTaskPriority @default(NORMAL)
+  status    AgentTaskStatus   @default(QUEUED)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+}
+
+// Phase 5: Projekt-Verwaltung fuer bevorstehende Vorhaben
+// (neue Standorte, Events, Kampagnen).
+model Project {
+  id          String        @id @default(cuid())
+  name        String
+  type        ProjectType   @default(OTHER)
+  status      ProjectStatus @default(IDEA)
+  description String        @default("")
+  budgetCents Int           @default(0)
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+// Phase 6: Dokumenten-Center. Vertraege, Erweiterungen, Mitteilungen.
+// Dateien liegen im Dateisystem (STORAGE_DIR, Standard: storage/documents),
+// Metadaten und Empfaenger-Status in der Datenbank.
+model Document {
+  id           String           @id @default(cuid())
+  title        String
+  category     String           @default("SONSTIGES") // MIETVERTRAG | ERWEITERUNG | MITTEILUNG | FORMULAR | SONSTIGES
+  description  String           @default("")
+  fileName     String           // Original-Dateiname (Download)
+  filePath     String           // Dateiname im Storage (uuid)
+  mimeType     String           @default("application/pdf")
+  sizeBytes    Int              @default(0)
+  validFrom    DateTime?
+  validUntil   DateTime?
+  requiresAck  Boolean          @default(false) // Empfaenger muss quittieren
+  audience     String           @default("ALL")   // ALL = alle aktiven Staende
+  createdAt    DateTime         @default(now())
+  vendors      DocumentVendor[]
+}
+
+// Quittierungs- und Versand-Status pro Empfaenger-Stand.
+model DocumentVendor {
+  id             String    @id @default(cuid())
+  documentId     String
+  document       Document  @relation(fields: [documentId], references: [id])
+  vendorId       String
+  vendor         Vendor    @relation(fields: [vendorId], references: [id])
+  emailSentAt    DateTime?
+  acknowledgedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([documentId, vendorId])
+}
+
+// Phase 6: News-Feed fuer Betreiber (auch Admin-einsehbar).
+model NewsPost {
+  id          String    @id @default(cuid())
+  title       String
+  body        String
+  pinned      Boolean   @default(false)
+  publishedAt DateTime  @default(now())
+  expiresAt   DateTime?
+}
+
+// Phase 6: Aufgaben an einzelne Staende (Admin oder spaeter Agent "Brigade").
+model VendorTask {
+  id        String    @id @default(cuid())
+  vendorId  String
+  vendor    Vendor    @relation(fields: [vendorId], references: [id])
+  title     String
+  details   String    @default("")
+  dueDate   DateTime?
+  status    String    @default("OPEN") // OPEN | DONE
+  createdAt DateTime  @default(now())
+  doneAt    DateTime?
+}
+
+// Phase 7: URBANFOOD & Coffee
+// Abholbestellungen und Thekenverkauf – von Jimmy selbst geführt.
+enum PickupOrderStatus {
+  PLACED    // Kunde hat bestellt, wartet auf Jimmys Bestaetigung
+  CONFIRMED // bestaetigt: fuer Mitarbeiterin sichtbar, Lager abgebucht
+  PREPARING // in Vorbereitung
+  READY     // bereit zur Abholung
+  PICKED_UP // abgeholt und bezahlt
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TWINT
+  LUNCHCHECK
+}
+
+enum OrderChannel {
+  WEB     // Bestellung ueber die Website
+  COUNTER // Thekenverkauf (Mini-Kasse)
+}
+
+// Artikel des Coffee-Bereichs mit EK/VK und Lagerbestand.
+model Product {
+  id                 String            @id @default(cuid())
+  name               String
+  category           String            @default("")
+  purchasePriceCents Int               @default(0) // Einkaufspreis
+  salePriceCents     Int               @default(0) // Verkaufspreis
+  stock              Int               @default(0)
+  unit               String            @default("Stück")
+  active             Boolean           @default(true)
+  createdAt          DateTime          @default(now())
+  orderItems         PickupOrderItem[]
+}
+
+model PickupOrder {
+  id            String            @id @default(cuid())
+  customerName  String
+  customerEmail String
+  customerPhone String            @default("")
+  pickupDate    DateTime          // gewuenschtes Abholdatum + Uhrzeit
+  status        PickupOrderStatus @default(PLACED)
+  channel       OrderChannel      @default(WEB)
+  notes         String            @default("")
+  paymentMethod PaymentMethod?
+  paidAt        DateTime?
+  placedAt      DateTime          @default(now())
+  items         PickupOrderItem[]
+}
+
+model PickupOrderItem {
+  id         String      @id @default(cuid())
+  orderId    String
+  order      PickupOrder @relation(fields: [orderId], references: [id])
+  productId  String
+  product    Product     @relation(fields: [productId], references: [id])
+  quantity   Int
+  priceCents Int // Verkaufspreis zum Zeitpunkt der Bestellung (Snapshot)
 }

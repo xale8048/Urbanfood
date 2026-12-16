@@ -1,0 +1,135 @@
+"use client";
+
+import { useState } from "react";
+import { chfFmt } from "@/lib/coffee";
+
+type Group = {
+  category: string;
+  items: { id: string; name: string; salePriceCents: number; unit: string }[];
+};
+
+export default function OrderForm({
+  groups,
+  slots,
+  minDate,
+}: {
+  groups: Group[];
+  slots: string[];
+  minDate: string;
+}) {
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+
+  const total = groups
+    .flatMap((g) => g.items)
+    .reduce((sum, p) => sum + (quantities[p.id] ?? 0) * p.salePriceCents, 0);
+
+  function setQty(id: string, qty: number) {
+    setQuantities({ ...quantities, [id]: Math.max(0, qty) });
+  }
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const items = Object.entries(quantities)
+      .filter(([, q]) => q > 0)
+      .map(([productId, quantity]) => ({ productId, quantity }));
+    if (items.length === 0) {
+      setError("Bitte mindestens ein Produkt auswählen.");
+      return;
+    }
+    const res = await fetch("/api/pickup-orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customerName: fd.get("customerName"),
+        customerEmail: fd.get("customerEmail"),
+        customerPhone: fd.get("customerPhone"),
+        pickupDate: String(fd.get("date")) + "T" + String(fd.get("time")) + ":00",
+        notes: fd.get("notes"),
+        items,
+      }),
+    });
+    if (res.ok) {
+      setSent(true);
+      setError("");
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error ?? "Bestellung fehlgeschlagen.");
+    }
+  }
+
+  if (sent) {
+    return (
+      <div className="narrow">
+        <p className="success">
+          Danke! Deine Bestellung ist eingegangen. Wir bestätigen sie umgehend
+          per E-Mail – bezahlt wird bei der Abholung (Bar, Karte, TWINT oder
+          Lunch-Check).
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form className="narrow" onSubmit={submit}>
+      {groups.map((g) => (
+        <div key={g.category} style={{ marginBottom: "1.5rem" }}>
+          <h3 style={{ marginBottom: "8px" }}>{g.category}</h3>
+          {g.items.map((p) => (
+            <div
+              key={p.id}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                padding: "8px 0",
+                borderBottom: "1px solid #2c2620",
+              }}
+            >
+              <div style={{ flex: 1 }}>
+                <strong>{p.name}</strong>
+                <span style={{ color: "#8f867a", fontSize: "0.9rem" }}>
+                  {" · " + chfFmt(p.salePriceCents) + " / " + p.unit}
+                </span>
+              </div>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={quantities[p.id] ?? 0}
+                onChange={(e) => setQty(p.id, parseInt(e.target.value || "0", 10))}
+                style={{ width: "70px" }}
+              />
+            </div>
+          ))}
+        </div>
+      ))}
+
+      <h3>Abholung</h3>
+      <label>Name *</label>
+      <input name="customerName" required />
+      <label>E-Mail *</label>
+      <input name="customerEmail" type="email" required />
+      <label>Telefon</label>
+      <input name="customerPhone" type="tel" />
+      <label>Datum * (Mo–Fr, frühestens morgen)</label>
+      <input name="date" type="date" min={minDate} required />
+      <label>Uhrzeit * (06:00–15:00)</label>
+      <select name="time" required>
+        {slots.map((s) => (
+          <option key={s} value={s}>{s}</option>
+        ))}
+      </select>
+      <label>Bemerkung (z.B. Allergien)</label>
+      <textarea name="notes" rows={2} />
+      {error && <p style={{ color: "#ff8a8a" }}>{error}</p>}
+      <p style={{ fontSize: "1.05rem" }}>
+        Total: <strong style={{ color: "#ffb347" }}>{chfFmt(total)}</strong>{" "}
+        – Bezahlung bei Abholung
+      </p>
+      <button type="submit">Bestellung aufgeben</button>
+    </form>
+  );
+}

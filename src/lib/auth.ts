@@ -45,7 +45,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     session({ session, token }) {
       if (token.uid) {
         session.user.id = token.uid as string;
-        session.user.role = token.role as "ADMIN" | "VENDOR" | "CUSTOMER";
+        session.user.role = token.role as "ADMIN" | "VENDOR" | "CUSTOMER" | "STAFF";
         session.user.vendorId = (token.vendorId as string) ?? null;
       }
       return session;

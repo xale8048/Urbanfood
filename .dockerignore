@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+!production.env.example
+storage
+backups
+*.log
+*.tsbuildinfo
+urbanfood-v7-clean.tar.gz
