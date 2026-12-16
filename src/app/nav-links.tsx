@@ -5,9 +5,7 @@ export default async function NavLinks() {
 
   return (
     <div className="nav-links">
-      <a href="/#staende">Foodstaende</a>
-      <a href="/anfrage">Catering anfragen</a>
-      <a href="/dashboard">Dashboard</a>
+      <a href="/dashboard">Übersicht</a>
       {session?.user ? (
         <form
           action={async () => {
