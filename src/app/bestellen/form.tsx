@@ -98,8 +98,11 @@ export default function OrderForm({
                 type="number"
                 min={0}
                 step={1}
-                value={quantities[p.id] ?? 0}
-                onChange={(e) => setQty(p.id, parseInt(e.target.value || "0", 10))}
+                value={quantities[p.id] ?? ""}
+                onChange={(e) => {
+                  const n = parseInt(e.target.value, 10);
+                  setQty(p.id, isNaN(n) || n < 0 ? 0 : n);
+                }}
                 style={{ width: "70px" }}
               />
             </div>

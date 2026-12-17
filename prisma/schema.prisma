@@ -63,6 +63,12 @@ model Vendor {
   description String
   specialties String    @default("") // kommagetrennte Signature-Gerichte
   email       String    @default("")
+  // Interne Stammdaten (NUR Admin-Dashboard, niemals oeffentlich)
+  companyName   String?
+  contactPerson String?
+  address       String?
+  phone         String?
+  billingEmail  String?
   active      Boolean   @default(true)
   createdAt   DateTime  @default(now())
   bookings    Booking[]
@@ -70,6 +76,7 @@ model Vendor {
   menuItems   MenuItem[]
   documents   DocumentVendor[]
   tasks       VendorTask[]
+  rentalUnits RentalUnit[]
 }
 
 model MenuItem {
@@ -301,4 +308,30 @@ model PickupOrderItem {
   product    Product     @relation(fields: [productId], references: [id])
   quantity   Int
   priceCents Int // Verkaufspreis zum Zeitpunkt der Bestellung (Snapshot)
+}
+
+// Phase 10a: Mietflächen-Übersicht (Finanzen) + Lieferanten-Stammdaten
+model RentalUnit {
+  id        String   @id @default(cuid())
+  name      String
+  type      String   @default("KUECHE") // KUECHE | PARKPLATZ | LAGER | KUEHLANLAGE | FOODTRUCK
+  vendorId  String?
+  vendor    Vendor?  @relation(fields: [vendorId], references: [id])
+  rentCents Int      @default(0) // Miete diesen Monat (frei eingebbar)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Supplier {
+  id            String   @id @default(cuid())
+  companyName   String
+  contactPerson String?
+  address       String?
+  email         String?
+  phone         String?
+  products      String?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }

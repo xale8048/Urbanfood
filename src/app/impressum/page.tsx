@@ -18,7 +18,7 @@ export default function ImpressumPage() {
 
       <h2>Betrieb / Lokal</h2>
       <p>
-        URBANFOOD Foodcourt
+        URBANFOOD
         <br />
         Aargauerstrasse 252
         <br />

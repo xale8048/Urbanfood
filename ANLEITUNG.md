@@ -1,86 +1,103 @@
-# URBANFOOD – Gesamtversion 9
-## Live-v7 + v8 Coffee/Rechts/Branding + v9 Design
+# URBANFOOD v10-KOMPLETT – Ein Paket, alles drin (18.12.2026)
+# Enthält: Branding (Logo/Favicon/OG) + Rechtsseiten + Design v9 (Schwarz/Gold)
+# + Coffee-Modul + v10a-v2 (Stammdaten/Lieferanten/Mietflächen/POS) + Stammdaten-Import
+# Passt auf jeden Stand: falls Teile schon installiert sind, werden sie
+# einfach konsistent überschrieben.
 
-Dieses Paket enthält die vollständige Arbeitsversion auf Basis der getesteten
-Live-v7. Die späteren Korrekturen aus Live-v7 bleiben erhalten; aus v8/v9 wurden
-Branding, Rechtsseiten und Design ergänzt.
+========================================================
+SCHRITT 0: STATUS PRÜFEN (an Jimmy melden)
+========================================================
+[ ] Welche ZIPs wurden bisher installiert? (v8? v9? v10a erste Version?)
+[ ] Läuft npm run dev fehlerfrei?
+[ ] npx prisma migrate status -> welche Migrationen sind applied?
+-> Ergebnis an Jimmy, dann weiter.
 
-## Enthalten
+========================================================
+SCHRITT 1: Dateien einbauen
+========================================================
+Alle Dateien aus diesem ZIP ins Projekt kopieren (Pfade übernehmen).
+Dann Folgendes prüfen/ergänzen (Merge):
+[ ] auth.config.ts: Rolle "STAFF" im Role-Type
+[ ] layout.tsx: falls die alte Datei Login/Logout-Logik enthielt
+      (z.B. Session-Abfrage), in die neue übernehmen
+[ ] Login-Komponente: Passwort-Auge einbauen:
+      const [showPw, setShowPw] = useState(false);
+      <input name="password" type={showPw ? "text" : "password"} required />
+      <button type="button" onClick={() => setShowPw(!showPw)} aria-label="Passwort anzeigen">
+        {showPw ? "🙈" : "👁️"}</button>
 
-- Öffentliche Abholbestellungen unter `/bestellen`
-- Adminbereich für Produkte, Lager, Bestellungen und Statistik
-- Rolle STAFF mit Bestelltafel und Thekenkasse
-- Statusablauf: Eingegangen → Bestätigt → In Vorbereitung → Bereit →
-  Abgeholt & bezahlt
-- Zahlungsarten Bar, Karte, TWINT und Lunch-Check
-- Automatische Lagerab- und -rückbuchung bei Bestätigung/Storno
-- Umsatz-, Margen-, Zahlungsarten- und Top-Artikel-Statistik
-- URBANFOOD-Logos, Coffee-Logos, Open-Graph-Bild und PNG-Favicon
-- Impressum mit Brudis AG und UID CHE-363.685.296 sowie Datenschutzerklärung
-- V9-Design in Schwarz, warmem Weiss und Gold (`#C9A227`)
-- Breites Logo unter dem Header; Stände, Coffee und Catering in dieser Reihenfolge
-- Deutsche Bezeichnungen „Übersicht“ und „Aufgaben-Warteschlange“
-- Login/Logout mit Rollenanzeige und responsive Navigation
+========================================================
+SCHRITT 2: Datenbank
+========================================================
+npx prisma migrate dev --name vendor_stammdaten_suppliers
+  (falls "phase7_coffee" noch fehlt, legt migrate dev beide an)
+SEED_ADMIN_PASSWORD=<stark> SEED_STAFF_PASSWORD=<stark> npm run db:seed
 
-## Installation lokal
+========================================================
+SCHRITT 3: Stammdaten-Import (8 echte Stände)
+========================================================
+SEED_VENDOR_PASSWORD=<stark, für alle 8 Betreiber-Logins> npx tsx prisma/import-stammdaten.ts
+Erwartung: 8x "OK: <Demo> -> <echter Name>" + "Fertig: 8 von 8"
 
-1. Node.js und PostgreSQL bereitstellen.
-2. `.env.example` nach `.env` kopieren und eigene Werte eintragen.
-3. Im Projektverzeichnis ausführen:
+========================================================
+SCHRITT 4: TEST
+========================================================
+[ ] Homepage: breites URBANFOOD-Logo unter Header, 8 echte Stände mit
+    Signature-Gerichten (Fox Pizza, AL's Smashburger, Zaiqa, Tibet Kitchen,
+    Dolma, Zeus, HUM Kitchen, Luckys Thai Food), Studenten-Banner
+[ ] Design: schwarz/weiss, weisse Buttons, goldene Akzente; Footer mit
+    Impressum/Datenschutz
+[ ] /bestellen: Mengenfelder starten LEER; Testbestellung für morgen möglich
+[ ] Admin (info@urbanfoodnet.ch): Übersicht -> Coffee-Bestellung bestätigen
+    (KEIN Lagerfehler mehr nötig hier, aber: Lagerabzug bei Confirm noch
+    aktiv = normal für v10-komplett), Mietflächen sehen, Lieferanten CRUD,
+    Betreiber-Verwaltung mit internen Stammdaten
+[ ] Staff (staff@urbanfoodnet.ch): Bestelltafel, Theke mit Bar + Rückgeld,
+    leere Mengenfelder
+[ ] Betreiber-Login: info@luckysthaifood.ch funktioniert (Vendor)
+[ ] Login: Auge-Icon zeigt Passwort
+[ ] Impressum: Brudis AG + UID, kein Wort "Foodcourt"
+[ ] Interne Stammdaten (Firma/Adresse/Phone) nirgends auf öffentlichen Seiten
 
-   ```bash
-   npm ci
-   npx prisma generate
-   npx prisma migrate dev --name phase7_coffee
-   npm run db:seed
-   npm run build
-   npm run start
-   ```
+========================================================
+SCHRITT 5: PUSH (erst nach Jimmys OK)
+========================================================
+git add . && git commit -m "v10: Komplett (Design, Stammdaten, Lieferanten,
+Mietflächen, POS, echte Stände)" && git push
+Danach: Merge auf main, Deploy via Pipeline, Claw prüft automatisch.
 
-Für eine bestehende Produktionsdatenbank statt `migrate dev`:
+## Kontrollierter Merge im lokalen Work-Stand
 
-```bash
-npx prisma migrate deploy
-npm run db:seed
-npm run build
-npm run start
-```
+- Bestehende STAFF-Rolle in `src/types/next-auth.d.ts` bleibt erhalten.
+- Sessionabhängige Login-/Logout-Navigation über `NavLinks` bleibt erhalten.
+- Passwort-Auge mit Anzeigen/Verbergen bleibt erhalten.
+- „Übersicht“, typisierte Admin/Vendor-Rollenzuweisung, `chfFmt`, weisse Buttons,
+  responsive Styles und sofortige lokale Lageranzeige bleiben erhalten.
+- Beim Seed bleibt die v9-Korrektur für `agentKey` erhalten; die im Paket
+  fehlenden Enum-/Mietflächen-Typen wurden ergänzt.
+- Betreiber-POST speichert auch die neuen internen Stammdaten.
+- Leere optionale Felder werden als `null`, nicht als Text `"null"`, gespeichert.
+- Der Stammdaten-Import akzeptiert bereits importierte echte Namen, aktualisiert
+  Betreiber-Passwort-Hashes und benennt verknüpfte Küchen-Mietflächen ebenfalls um.
 
-Vor dem echten Betrieb eigene sichere Passwörter über die `SEED_*`-Variablen
-setzen und das Auth-Secret durch einen neuen Zufallswert ersetzen. Nach dem Seed
-die Seed-Passwörter aus der Produktionskonfiguration entfernen.
+## Lokale Abnahme am 18.12.2026
 
-## Demo-Zugänge der lokalen Testdaten
+- Drei Migrationen applied und Datenbank synchron; letzte Migration:
+  `20261217232613_vendor_stammdaten_suppliers`.
+- Seed mit starken lokalen Passwörtern erfolgreich.
+- Stammdaten-Import: 8 von 8 echten Ständen; acht Betreiber-Logins mit starkem
+  lokalem Start-Passwort verifiziert.
+- `npx tsc --noEmit` und `npm run build` erfolgreich.
+- Elf Abnahmegruppen in echtem Chromium: 10 PASS, 1 WARN, 0 FAIL.
+- Warnung: Der 19.12.2026 ist ein Samstag. Die vorhandene serverseitige
+  Mo–Fr-Regel lehnt den Termin erwartungsgemäss mit HTTP 400 ab. Die komplette
+  Bestell-/Admin-/Staff-Strecke wurde daher erfolgreich mit Montag,
+  21.12.2026 um 08:30 getestet. Die Geschäftsregel wurde nicht geändert.
+- Temporärer Lieferant und Standbetreiber entfernt. Lokale Testbestellungen und
+  Thekenverkäufe bleiben nur in der lokalen Testdatenbank.
+- Kein Commit, Push oder Produktionsdeployment durchgeführt.
 
-- Admin: `jimmy@urbanfood.ch` / `admin123`
-- Mitarbeiterin: `mitarbeiterin@urbanfood.ch` / `staff123`
-
-Diese Demo-Passwörter sind nicht für den Produktivbetrieb bestimmt.
-
-## Durchgeführter Funktionstest
-
-Testbestellung für den 17.12.2026 um 08:30 Uhr:
-
-- 10 × Salami Sandwich
-- 20 × Gipfeli
-- 20 × Zimtschnecke
-- Total: CHF 165.00
-
-Ergebnis:
-
-1. Öffentliche Bestellung erfolgreich erfasst.
-2. Adminbestätigung erfolgreich; Lager Salami 10, Gipfeli 30, Zimtschnecke 10.
-3. STAFF-Ablauf bis „Abgeholt & bezahlt“ mit TWINT erfolgreich.
-4. Thekenverkauf 2 × Caffè Latte, Bar, CHF 9.60; Lager 100 → 98.
-5. Adminstatistik: Umsatz CHF 174.60, Marge CHF 113.80,
-   TWINT CHF 165.00, Bar CHF 9.60.
-6. Homepage mit 8 Ständen, Signature-Gerichten und Studentenhinweis geprüft.
-7. `/bestellen`, `/dashboard`, `/login`, `/impressum`, `/datenschutz` geprüft.
-8. Logo, Favicon, Goldakzente, warmweisse Buttons sowie Desktop- und
-   Mobilansicht geprüft.
-9. TypeScript, Prisma-Validierung und Produktionsbuild erfolgreich.
-
-## Paketinhalt
-
-Nicht ins Verteilungspaket gehören `.env`, Datenbanken, Backups, `storage`,
-`node_modules`, `.next` oder sonstige lokale Build- und Laufzeitdateien.
+Hinweis für ein späteres Deployment: Die neue Migration ersetzt die alten
+v10a-Lieferantenfelder `name`/`active` durch das erweiterte Stammdatenmodell.
+Vor `migrate deploy` ist wie üblich eine Sicherung erforderlich, falls bereits
+manuell Lieferanten erfasst wurden.

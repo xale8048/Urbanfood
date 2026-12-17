@@ -9,6 +9,7 @@ export default function LoginForm() {
   const params = useSearchParams();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPw, setShowPw] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -36,7 +37,23 @@ export default function LoginForm() {
       <label>E-Mail</label>
       <input name="email" type="email" required autoComplete="email" />
       <label>Passwort</label>
-      <input name="password" type="password" required autoComplete="current-password" />
+      <div style={{ position: "relative" }}>
+        <input
+          name="password"
+          type={showPw ? "text" : "password"}
+          required
+          autoComplete="current-password"
+        />
+        <button
+          type="button"
+          onClick={() => setShowPw(!showPw)}
+          style={{ position: "absolute", right: "8px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer" }}
+          aria-label={showPw ? "Passwort verbergen" : "Passwort anzeigen"}
+          aria-pressed={showPw}
+        >
+          {showPw ? "🙈" : "👁️"}
+        </button>
+      </div>
       {error && <p style={{ color: "#ff8a8a" }}>{error}</p>}
       <button type="submit" disabled={loading}>{loading ? "Pruefe..." : "Einloggen"}</button>
     </form>

@@ -74,7 +74,14 @@ const agents = [
   },
 ];
 
-const demoTasks = [
+const demoTasks: {
+  agentKey: string;
+  title: string;
+  details: string;
+  draft?: string;
+  priority: "LOW" | "NORMAL" | "HIGH";
+  status: "QUEUED" | "DRAFT" | "APPROVED" | "DONE" | "DISMISSED";
+}[] = [
   {
     agentKey: "kompass",
     title: "Wochenbericht KW 51 erstellen",
@@ -108,9 +115,17 @@ const demoTasks = [
     priority: "NORMAL",
     status: "DRAFT",
   },
-] as const;
+];
 
-const demoProjects = [
+const demoProjects: {
+  name: string;
+  type: "LOCATION" | "EVENT" | "CAMPAIGN" | "OTHER";
+  status: "IDEA" | "PLANNING" | "ACTIVE" | "DONE";
+  description: string;
+  budgetCents: number;
+  startDate: Date | null;
+  endDate: Date | null;
+}[] = [
   {
     name: "Standort Zürich West",
     type: "LOCATION",
@@ -138,7 +153,7 @@ const demoProjects = [
     startDate: null,
     endDate: null,
   },
-] as const;
+];
 
 async function main() {
   // Stände anlegen bzw. aktualisieren
@@ -276,8 +291,50 @@ async function main() {
     create: { email: "mitarbeiterin@urbanfood.ch", passwordHash: staffHash, role: "STAFF" },
   });
 
+  // Phase 10a: Mietflächen (Jimmy trägt die echten Mieten ein)
+  const rentalUnits: { name: string; type: string; vendorName?: string }[] = [
+    ...vendors.map((v) => ({ name: v.name + " – Küche & Stand", type: "KUECHE", vendorName: v.name })),
+    ...Array.from({ length: 8 }, (_, i) => ({ name: "Parkplatz P" + (i + 1), type: "PARKPLATZ" })),
+    ...Array.from({ length: 3 }, (_, i) => ({ name: "Lager Abteil L" + (i + 1), type: "LAGER" })),
+    ...Array.from({ length: 2 }, (_, i) => ({ name: "Kühlanlage K" + (i + 1), type: "KUEHLANLAGE" })),
+    ...Array.from({ length: 2 }, (_, i) => ({ name: "Foodtruck-Platz FT" + (i + 1), type: "FOODTRUCK" })),
+  ];
+  for (const r of rentalUnits) {
+    const vendor = r.vendorName
+      ? await prisma.vendor.findUnique({ where: { name: r.vendorName } })
+      : null;
+    await prisma.rentalUnit.upsert({
+      where: { id: "seed-rental-" + r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") },
+      update: {},
+      create: {
+        id: "seed-rental-" + r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        name: r.name,
+        type: r.type,
+        vendorId: vendor?.id ?? null,
+        rentCents: 0,
+      },
+    });
+  }
+
+  // Phase 10a: Echte Logins – alte löschen, neue anlegen
+  await prisma.user.deleteMany({
+    where: { email: { in: ["jimmy@urbanfood.ch", "mitarbeiterin@urbanfood.ch"] } },
+  });
+  const adminHash10 = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD ?? "admin123", 10);
+  await prisma.user.upsert({
+    where: { email: "info@urbanfoodnet.ch" },
+    update: { passwordHash: adminHash10, role: "ADMIN" },
+    create: { email: "info@urbanfoodnet.ch", passwordHash: adminHash10, role: "ADMIN" },
+  });
+  const staffHash10 = await bcrypt.hash(process.env.SEED_STAFF_PASSWORD ?? "staff123", 10);
+  await prisma.user.upsert({
+    where: { email: "staff@urbanfoodnet.ch" },
+    update: { passwordHash: staffHash10, role: "STAFF" },
+    create: { email: "staff@urbanfoodnet.ch", passwordHash: staffHash10, role: "STAFF" },
+  });
+
   console.log("Seed fertig:", all.length, "echte Stände,", agents.length, "Agenten.");
-  console.log("Admin: jimmy@urbanfood.ch / admin123 (oder SEED_ADMIN_PASSWORD)");
+  console.log("Admin: info@urbanfoodnet.ch (SEED_ADMIN_PASSWORD)");
 }
 
 main().finally(() => prisma.$disconnect());

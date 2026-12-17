@@ -3,6 +3,11 @@
 import { useState } from "react";
 import { PAYMENT_LABELS, ORDER_STATUS_LABELS, chfFmt } from "@/lib/coffee";
 
+function parseQty(raw: string): number {
+  const n = parseInt(raw, 10);
+  return isNaN(n) || n < 0 ? 0 : n;
+}
+
 type BoardOrder = {
   id: string;
   customerName: string;
@@ -38,6 +43,7 @@ export default function CoffeeBoard({
   const [payment, setPayment] = useState<Record<string, string>>({});
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [posPayment, setPosPayment] = useState("CASH");
+  const [cashReceived, setCashReceived] = useState("");
   const [error, setError] = useState("");
   const [posDone, setPosDone] = useState("");
 
@@ -95,6 +101,7 @@ export default function CoffeeBoard({
         stock: p.stock - (quantities[p.id] ?? 0),
       })));
       setQuantities({});
+      setCashReceived("");
       setPosDone("Verkauf erfasst: " + new Date().toLocaleTimeString("de-CH"));
       setError("");
     } else {
@@ -114,6 +121,8 @@ export default function CoffeeBoard({
     (s, p) => s + (quantities[p.id] ?? 0) * p.salePriceCents,
     0,
   );
+  const receivedCents = Math.round(parseFloat(cashReceived.replace(",", ".")) * 100) || 0;
+  const changeCents = receivedCents - posTotal;
 
   return (
     <>
@@ -179,14 +188,32 @@ export default function CoffeeBoard({
             <input
               type="number"
               min={0}
-              value={quantities[p.id] ?? 0}
+              value={quantities[p.id] ?? ""}
               onChange={(e) =>
-                setQuantities({ ...quantities, [p.id]: parseInt(e.target.value || "0", 10) })
+                setQuantities({ ...quantities, [p.id]: parseQty(e.target.value) })
               }
               style={{ width: "70px" }}
             />
           </div>
         ))}
+        {posPayment === "CASH" && (
+          <div style={{ marginTop: "10px", display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+            <label style={{ margin: 0 }}>Erhaltener Betrag (CHF)</label>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={cashReceived}
+              onChange={(e) => setCashReceived(e.target.value)}
+              style={{ width: "100px" }}
+            />
+            {receivedCents > 0 && (
+              <strong style={{ fontSize: "1.15rem" }}>
+                Rückgeld: <span style={{ color: changeCents < 0 ? "#ff8a8a" : "#7dd87d" }}>{chfFmt(Math.abs(changeCents))}</span>
+                {changeCents < 0 && " (zu wenig!)"}
+              </strong>
+            )}
+          </div>
+        )}
         <div style={{ display: "flex", gap: "10px", alignItems: "center", marginTop: "10px", flexWrap: "wrap" }}>
           <strong>Total: {chfFmt(posTotal)}</strong>
           <select value={posPayment} onChange={(e) => setPosPayment(e.target.value)}>

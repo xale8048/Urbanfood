@@ -14,6 +14,9 @@ import CoffeeSection, {
   CoffeeOrderDTO,
   CoffeeStatsDTO,
 } from "./coffee-section";
+import RentalSection, { RentalUnitDTO } from "./rental-section";
+import SupplierSection, { SupplierDTO } from "./supplier-section";
+import VendorsAdmin, { VendorAdminDTO } from "./vendors-admin";
 import CoffeeBoard from "./coffee-board";
 import { toMenuDTO } from "@/lib/menu";
 import { experienceLabel } from "@/lib/experiences";
@@ -147,6 +150,9 @@ export default async function DashboardPage() {
   let coffeeProductDTO: CoffeeProductDTO[] = [];
   let coffeeOrderDTO: CoffeeOrderDTO[] = [];
   let coffeeStatsDTO: CoffeeStatsDTO | null = null;
+  let rentalDTO: RentalUnitDTO[] = [];
+  let supplierDTO: SupplierDTO[] = [];
+  let vendorAdminDTO: VendorAdminDTO[] = [];
   if (role === "ADMIN") {
     const invoices = await prisma.invoice.findMany({
       include: { booking: true },
@@ -319,6 +325,29 @@ export default async function DashboardPage() {
       byMethod,
       top: [...topMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5),
     };
+
+    // Phase 10a: Mietflächen, Lieferanten, Betreiber-Verwaltung
+    const rentalUnits = await prisma.rentalUnit.findMany({
+      include: { vendor: { select: { name: true } } },
+      orderBy: [{ type: "asc" }, { name: "asc" }],
+    });
+    rentalDTO = rentalUnits.map((r) => ({
+      id: r.id,
+      name: r.name,
+      type: r.type,
+      vendorId: r.vendorId,
+      vendorName: r.vendor?.name ?? null,
+      rentCents: r.rentCents,
+      active: r.active,
+    }));
+
+    supplierDTO = await prisma.supplier.findMany({
+      orderBy: { companyName: "asc" },
+    });
+
+    vendorAdminDTO = await prisma.vendor.findMany({
+      orderBy: { name: "asc" },
+    });
   }
 
   // Phase 6: Betreiber-Portal Daten (News, Aufgaben, Dokumente des Standes)
@@ -439,6 +468,9 @@ export default async function DashboardPage() {
           <h2 style={{ marginTop: "2.5rem" }}>Dokumente & Kommunikation</h2>
           <CommsSection documents={docDTO} vendors={vendors.map((v) => ({ id: v.id, name: v.name }))} />
 
+          <h2 style={{ marginTop: "2.5rem" }}>Standbetreiber verwalten</h2>
+          <VendorsAdmin vendors={vendorAdminDTO} />
+
           <h2 style={{ marginTop: "2.5rem" }}>URBANFOOD & Coffee</h2>
           <CoffeeSection
             products={coffeeProductDTO}
@@ -446,8 +478,17 @@ export default async function DashboardPage() {
             stats={coffeeStatsDTO}
           />
 
+          <h3 style={{ marginTop: "1.5rem" }}>Lieferanten</h3>
+          <SupplierSection suppliers={supplierDTO} />
+
           <h2 style={{ marginTop: "2.5rem" }}>Finanzen</h2>
           <FinanceSection invoices={invoiceDTO} completable={completableDTO} />
+
+          <h2 style={{ marginTop: "2.5rem" }}>Mietflächen</h2>
+          <RentalSection
+            units={rentalDTO}
+            vendors={vendorAdminDTO.map((v) => ({ id: v.id, name: v.name }))}
+          />
 
           <h2 style={{ marginTop: "2.5rem" }}>Links</h2>
           <ul>
