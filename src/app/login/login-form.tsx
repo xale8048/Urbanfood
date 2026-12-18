@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 export default function LoginForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -23,13 +22,19 @@ export default function LoginForm() {
       redirect: false,
     });
 
-    setLoading(false);
     if (res?.error) {
+      setLoading(false);
       setError("E-Mail oder Passwort stimmt nicht.");
       return;
     }
-    router.push(params.get("next") ?? "/dashboard");
-    router.refresh();
+
+    const requested = params.get("next");
+    const target = requested?.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\")
+      ? requested
+      : "/dashboard";
+
+    // Volle Navigation: Die Zielseite muss mit dem neuen Session-Cookie geladen werden.
+    window.location.replace(target);
   }
 
   return (
