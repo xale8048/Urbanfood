@@ -66,3 +66,53 @@ export function isValidPickup(date: Date): boolean {
 }
 
 export const chfFmt = (cents: number) => "CHF " + (cents / 100).toFixed(2);
+
+// ---------- Phase 10b: Tagesproduktion ----------
+
+// Offset von Europe/Zurich zu UTC in Minuten fuer ein beliebiges Datum
+export function zurichOffsetMinutes(date: Date): number {
+  const dtf = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Zurich", hour12: false,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  });
+  const parts: Record<string, string> = {};
+  for (const p of dtf.formatToParts(date)) {
+    if (p.type !== "literal") parts[p.type] = p.value;
+  }
+  const asUTC = Date.UTC(
+    +parts.year, +parts.month - 1, +parts.day,
+    +parts.hour === 24 ? 0 : +parts.hour, +parts.minute, +parts.second,
+  );
+  return Math.round((asUTC - date.getTime()) / 60000);
+}
+
+// Start/Ende eines Tages (YYYY-MM-DD) in Europe/Zurich als UTC-Daten
+export function dayRangeZurich(dateISO: string): { start: Date; end: Date } {
+  const utcMid = new Date(dateISO + "T00:00:00Z");
+  const off = zurichOffsetMinutes(utcMid);
+  const start = new Date(utcMid.getTime() - off * 60000);
+  return { start, end: new Date(start.getTime() + 86400000) };
+}
+
+// Heute/morgen als YYYY-MM-DD in Europe/Zurich
+export function zurichToday(plusDays = 0): string {
+  const d = new Date(Date.now() + plusDays * 86400000);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(d);
+}
+
+export type DayProductionDTO = {
+  date: string;
+  label: string;
+  totalOrders: number;
+  openOrders: number;
+  confirmed: boolean;
+  confirmedAt: string | null;
+  confirmedBy: string;
+  emailedAt: string | null;
+  items: { productName: string; quantity: number }[];
+};
+
+export const ARCHIVE_DAYS = 10;

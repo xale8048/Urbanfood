@@ -25,6 +25,14 @@ export default async function BestellenPage() {
           vorbestellen und bequem abholen. Bestellungen bitte bis spätestens
           einen Tag vorher aufgeben.
         </p>
+        <p style={{
+          border: "1px solid #2c2620", borderRadius: "10px",
+          padding: "10px 14px", fontSize: "0.95rem",
+          color: "#f2ede4", background: "#161513",
+          maxWidth: "560px", margin: "1rem auto 0",
+        }}>
+          ℹ️ <strong>Hinweis:</strong> Erst ab April 2027 verfügbar.
+        </p>
       </div>
 
       <OrderForm

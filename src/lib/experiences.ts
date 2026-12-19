@@ -7,14 +7,15 @@ export type Experience = {
   highlight?: boolean; // Signature-Erlebnisse der Vision
 };
 
+// Teaser bewusst gleich lang gehalten (~140-170 Zeichen), damit die
+// Kästchen auf der Startseite einheitlich wirken.
 export const EXPERIENCES: Experience[] = [
   {
     value: "CANDLELIGHT",
     label: "Candlelight Dinner zuhause",
     teaser:
-      "Für Paare: Rosenblätter, Kerzen und Mondlicht auf eurer Terrasse – " +
-      "ein elegant gekleideter Kellner und ein Koch verwöhnen euch mit einem " +
-      "himmlischen 5-Gänge-Menü. Ein Abend wie im Traum, ohne das Haus zu verlassen.",
+      "Für Paare: Kerzen, Rosenblätter und ein 5-Gänge-Menü von Kellner " +
+      "und Koch – ein Abend wie im Traum, ganz ohne das Haus zu verlassen.",
     highlight: true,
   },
   {
@@ -22,8 +23,15 @@ export const EXPERIENCES: Experience[] = [
     label: "Familien-Erlebnis zuhause",
     teaser:
       "Ein kulinarisches Fest für die ganze Familie in euren vier Wänden – " +
-      "zum Beispiel Bisonsteak auf heissen Lavasteinen, mit liebevoll " +
-      "geschaffenem Ambiente und gutem Wein. Das beste Erlebnis, das man zuhause haben kann.",
+      "zum Beispiel Bisonsteak auf heissen Lavasteinen, mit Ambiente und Wein.",
+    highlight: true,
+  },
+  {
+    value: "FRIENDS",
+    label: "Erlebnis mit Freunden",
+    teaser:
+      "Gemeinsames Essen an beliebigen Orten: bei euch zuhause, im Park, " +
+      "am See – wir bringen das Streetfood-Erlebnis dorthin, wo ihr seid.",
     highlight: true,
   },
   {
@@ -44,4 +52,19 @@ export function experienceLabel(value: string): string {
 
 export function isExperience(value: unknown): value is string {
   return typeof value === "string" && EXPERIENCES.some((e) => e.value === value);
+}
+
+// Catering-Anlässe (Mehrfachauswahl in der Anfrage)
+export const OCCASIONS = [
+  { value: "fruehstueck", label: "Frühstück" },
+  { value: "znueni", label: "Znüni" },
+  { value: "lunch", label: "Lunch" },
+  { value: "zvieri", label: "Zvieri" },
+  { value: "abendessen", label: "Abendessen" },
+  { value: "nachts", label: "Nachts-Service" },
+  { value: "party", label: "Partyservice" },
+] as const;
+
+export function occasionLabel(value: string): string {
+  return OCCASIONS.find((o) => o.value === value)?.label ?? value;
 }

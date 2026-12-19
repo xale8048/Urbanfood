@@ -18,7 +18,7 @@ export default function ImpressumPage() {
 
       <h2>Betrieb / Lokal</h2>
       <p>
-        URBANFOOD
+        URBANFOOD Foodcourt
         <br />
         Aargauerstrasse 252
         <br />
@@ -38,7 +38,7 @@ export default function ImpressumPage() {
       </p>
 
       <h2>Haftung für Inhalte und Links</h2>
-      <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+      <p style={{ fontSize: "0.9rem", color: "#8f867a" }}>
         Die Inhalte dieser Website wurden mit Sorgfalt erstellt. Für Richtigkeit,
         Vollständigkeit und Aktualität wird keine Gewähr übernommen. Links auf
         externe Websites führen zu Inhalten Dritter, für die keine Verantwortung
@@ -46,7 +46,7 @@ export default function ImpressumPage() {
       </p>
 
       <h2>Urheberrechte</h2>
-      <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+      <p style={{ fontSize: "0.9rem", color: "#8f867a" }}>
         Die auf dieser Website enthaltenen Inhalte (Texte, Bilder, Logos) sind
         urheberrechtlich geschützt und dürfen ohne Zustimmung der Brudis AG
         nicht verwendet werden.

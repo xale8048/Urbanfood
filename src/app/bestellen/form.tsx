@@ -94,17 +94,32 @@ export default function OrderForm({
                   {" · " + chfFmt(p.salePriceCents) + " / " + p.unit}
                 </span>
               </div>
-              <input
-                type="number"
-                min={0}
-                step={1}
-                value={quantities[p.id] ?? ""}
-                onChange={(e) => {
-                  const n = parseInt(e.target.value, 10);
-                  setQty(p.id, isNaN(n) || n < 0 ? 0 : n);
-                }}
-                style={{ width: "70px" }}
-              />
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                <button
+                  type="button"
+                  aria-label="weniger"
+                  onClick={() => setQty(p.id, (quantities[p.id] ?? 0) - 1)}
+                  style={{ padding: "6px 12px", fontSize: "1.05rem", lineHeight: 1 }}
+                >−</button>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={quantities[p.id] ?? ""}
+                  onChange={(e) => {
+                    const n = parseInt(e.target.value, 10);
+                    setQty(p.id, isNaN(n) || n < 0 ? 0 : n);
+                  }}
+                  style={{ width: "64px", textAlign: "center" }}
+                  aria-label={"Menge " + p.name}
+                />
+                <button
+                  type="button"
+                  aria-label="mehr"
+                  onClick={() => setQty(p.id, (quantities[p.id] ?? 0) + 1)}
+                  style={{ padding: "6px 12px", fontSize: "1.05rem", lineHeight: 1 }}
+                >+</button>
+              </span>
             </div>
           ))}
         </div>

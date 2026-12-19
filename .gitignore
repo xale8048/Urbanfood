@@ -5,3 +5,5 @@ node_modules/
 !production.env.example
 storage/
 backups/
+runtime-win/
+*.tsbuildinfo

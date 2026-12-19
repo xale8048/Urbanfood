@@ -12,6 +12,12 @@ export type MenuItemDTO = {
   hasDraft: boolean;            // true = Aenderung wartet auf Freigabe
   hasLive: boolean;             // true = es gibt eine freigegebene Version
   vendorName?: string;
+  draftName: string | null;
+  draftDescription: string;
+  draftCategory: string;
+  draftPriceCents: number;
+  ingredients: string;
+  imagePath: string | null;
 };
 
 export function toMenuDTO(
@@ -28,5 +34,11 @@ export function toMenuDTO(
     hasDraft,
     hasLive: m.name != null,
     vendorName: m.vendor?.name,
+    draftName: m.draftName,
+    draftDescription: m.draftDescription,
+    draftCategory: m.draftCategory,
+    draftPriceCents: m.draftPriceCents,
+    ingredients: m.ingredients,
+    imagePath: m.imagePath,
   };
 }

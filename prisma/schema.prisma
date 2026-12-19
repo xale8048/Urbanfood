@@ -69,6 +69,7 @@ model Vendor {
   address       String?
   phone         String?
   billingEmail  String?
+  logoPath      String?  // Stand-Logo (Upload, oeffentlich)
   active      Boolean   @default(true)
   createdAt   DateTime  @default(now())
   bookings    Booking[]
@@ -90,6 +91,8 @@ model MenuItem {
   status      MenuStatus @default(PENDING)
   draftName        String?
   draftDescription String  @default("")
+  ingredients      String  @default("") // Zutaten, kommagetrennt (oef. auf Stand-Seite)
+  imagePath        String?  // Produktbild (Upload, oeffentlich)
   draftCategory    String  @default("")
   draftPriceCents  Int     @default(0)
   createdAt   DateTime   @default(now())
@@ -105,6 +108,7 @@ model Booking {
   amountCents   Int           @default(0)
   message       String        @default("")
   experience    String        @default("EVENT")
+  occasions     String        @default("") // z.B. "Znüni,Lunch,Zvieri" (Mehrfachauswahl)
   status        BookingStatus @default(REQUESTED)
   confirmToken  String?       @unique
   vendorId      String?
@@ -334,4 +338,14 @@ model Supplier {
   notes         String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+}
+
+// Phase 10b: Tagesproduktion – Mitarbeiterin bestaetigt, Agent mailt 18:00
+model ProductionDay {
+  id           String    @id @default(cuid())
+  date         DateTime  @unique // 00:00 Europe/Zurich
+  confirmedAt  DateTime?
+  confirmedBy  String    @default("")
+  emailedAt    DateTime?
+  createdAt    DateTime  @default(now())
 }

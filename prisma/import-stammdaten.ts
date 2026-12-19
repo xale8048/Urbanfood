@@ -128,7 +128,7 @@ async function main() {
     // Login für den Betreiber (E-Mail = öffentliche Mail des Stands)
     await prisma.user.upsert({
       where: { email: s.email },
-      update: { passwordHash: vendorHash, role: "VENDOR", vendorId: vendor.id },
+      update: { role: "VENDOR", vendorId: vendor.id },
       create: { email: s.email, passwordHash: vendorHash, role: "VENDOR", vendorId: vendor.id },
     });
     updated++;

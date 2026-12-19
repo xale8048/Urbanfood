@@ -34,7 +34,8 @@ export default async function HomePage() {
         </p>
         <div className="grid">
           {vendors.map((v) => (
-            <div key={v.id} className="card">
+            <a key={v.id} href={"/staenden/" + v.id} style={{ textDecoration: "none", color: "inherit" }}>
+            <div className="card" style={{ height: "100%" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 <div
                   style={{
@@ -63,21 +64,21 @@ export default async function HomePage() {
                   ))}
                 </div>
               )}
-              {byVendor.get(v.id) && (
+              {byVendor.get(v.id) && byVendor.get(v.id)!.length > 0 && (
                 <ul className="menu-list">
                   {byVendor.get(v.id)!.map((m) => (
                     <li key={m.id}>
-                      <span>
-                        <strong>{m.name}</strong>
-                        {m.category ? <em> ({m.category})</em> : null}
-                        {m.description ? <small>{m.description}</small> : null}
-                      </span>
+                      <span><strong>{m.name}</strong></span>
                       <span className="price">{chf(m.priceCents)}</span>
                     </li>
                   ))}
                 </ul>
               )}
+              <span className="btn" style={{ marginTop: "10px", fontSize: "0.85rem", padding: "0.5rem 1rem" }}>
+                mehr Details
+              </span>
             </div>
+            </a>
           ))}
         </div>
       </section>
@@ -91,6 +92,9 @@ export default async function HomePage() {
             vorbestellen und bequem abholen. Frisch ab 06:00 Uhr.
           </p>
           <a className="btn" href="/bestellen">Jetzt bestellen &amp; abholen</a>
+          <p style={{ color: "#8f867a", fontSize: "0.9rem", margin: "10px 0 0" }}>
+            Hinweis: Erst ab April 2027 verfügbar.
+          </p>
         </div>
       </section>
 

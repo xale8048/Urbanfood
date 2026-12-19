@@ -17,7 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <a href="/#staende">Foodstände</a>
             <a href="/bestellen">Bestellen &amp; Abholen</a>
             <a href="/#coffee">URBANFOOD &amp; Coffee</a>
-            <a href="/#catering">Catering</a>
+            <a href="/anfrage">Catering</a>
           </div>
           <NavLinks />
         </nav>

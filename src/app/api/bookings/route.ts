@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isExperience } from "@/lib/experiences";
+import { isExperience, OCCASIONS } from "@/lib/experiences";
 
 export async function GET() {
   const session = await auth();
@@ -9,7 +9,6 @@ export async function GET() {
     return NextResponse.json({ error: "Nicht eingeloggt" }, { status: 401 });
   }
 
-  // Rollenbasierter Filter: VENDOR nur eigene Buchungen, CUSTOMER nur eigene E-Mail
   let where = {};
   if (session.user.role === "VENDOR") {
     where = { vendorId: session.user.vendorId ?? "" };
@@ -33,6 +32,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Pflichtfelder fehlen" }, { status: 400 });
   }
 
+  // Anlässe: nur bekannte Werte, kommagetrennt speichern
+  const valid: Set<string> = new Set(OCCASIONS.map((o) => o.value));
+  const occasions = Array.isArray(body.occasions)
+    ? body.occasions.filter((o: unknown) => valid.has(String(o))).join(",")
+    : "";
+
   const booking = await prisma.booking.create({
     data: {
       customerName,
@@ -41,6 +46,7 @@ export async function POST(req: NextRequest) {
       guests: Number(guests),
       amountCents: Number(amountCents ?? 0),
       experience: isExperience(body.experience) ? body.experience : "EVENT",
+      occasions,
       message: message ?? "",
       vendorId: vendorId || null,
     },

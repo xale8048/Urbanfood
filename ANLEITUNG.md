@@ -1,103 +1,61 @@
-# URBANFOOD v10-KOMPLETT – Ein Paket, alles drin (18.12.2026)
-# Enthält: Branding (Logo/Favicon/OG) + Rechtsseiten + Design v9 (Schwarz/Gold)
-# + Coffee-Modul + v10a-v2 (Stammdaten/Lieferanten/Mietflächen/POS) + Stammdaten-Import
-# Passt auf jeden Stand: falls Teile schon installiert sind, werden sie
-# einfach konsistent überschrieben.
+# URBANFOOD v11 = v10b + alle neuen Notizen (19.12.2026)
+# Ein Paket, eine Installation. Ersetzt alle bisherigen Pakete.
 
 ========================================================
-SCHRITT 0: STATUS PRÜFEN (an Jimmy melden)
+INHALT
 ========================================================
-[ ] Welche ZIPs wurden bisher installiert? (v8? v9? v10a erste Version?)
-[ ] Läuft npm run dev fehlerfrei?
-[ ] npx prisma migrate status -> welche Migrationen sind applied?
--> Ergebnis an Jimmy, dann weiter.
+AUS v10b (war noch nicht installiert – jetzt alles auf einmal):
+- Coffee: Bestätigen OHNE Lagerabzug (kein Fehler mehr), Tagesproduktion
+  7 Tage (Admin + Staff), Staff bestätigt Tagesbestellung (14:45),
+  18:00-Agent mailt Lieferanten + Kopie info@, Archiv 10 Tage,
+  Stand-Detailseiten /staenden/[id], Produktbild- + Stand-Logo-Upload
+
+NEU IN v11 (Jimmys Notizen 19.12.):
+1. Startseiten-Kacheln: NUR Produktname + Preis, Button "mehr Details"
+   -> Stand-Seite (URBANFOOD-Banner, Stand-Logo gross, Angebote mit
+   Bild + Beschreibung + ZUTATEN)
+2. Betreiber editiert eigene Stand-Beschreibung (MAX 140 Zeichen,
+   Live-Zähler) – "Mein Stand"-Bereich im Betreiber-Dashboard
+3. Mengenwahl /bestellen: +/− Buttons + sichtbares Feld
+4. Hinweis "Erst ab April 2027 verfügbar": Coffee-Band + /bestellen
+   (Erinnerung zum Entfernen am 01.04.2027 liegt bei Ragu ✅)
+5. Catering-Anfrage: Anlässe-Chips (Frühstück, Znüni, Lunch, Zvieri,
+   Abendessen, Nachts-Service, Partyservice – Mehrfachauswahl),
+   Hinweis "noch nicht verbindlich" beim Absenden
+6. Navigation: "Catering" -> direkt /anfrage
+7. Neue Erlebnis-Karte "Erlebnis mit Freunden an beliebigen Orten"
+8. Alle Kästchen gleich hoch (CSS) + ausgewogene Teaser
+9. Zutaten-Feld pro Produkt (Betreiber, kommagetrennt, max 500 Zeichen)
+
+v15-BACKLOG (NICHT jetzt – nur im Gedächtnis): Vorbestellungen für
+Stände (Kunde bestellt -> Betreiber-Dashboard + E-Mail, Bar bei Abholung),
+Umsatz pro Stand einzeln + total im Admin (mit Jimmy verfeinern)
 
 ========================================================
-SCHRITT 1: Dateien einbauen
+INSTALLATION (eine Migration, ein Cron-Setup)
 ========================================================
-Alle Dateien aus diesem ZIP ins Projekt kopieren (Pfade übernehmen).
-Dann Folgendes prüfen/ergänzen (Merge):
-[ ] auth.config.ts: Rolle "STAFF" im Role-Type
-[ ] layout.tsx: falls die alte Datei Login/Logout-Logik enthielt
-      (z.B. Session-Abfrage), in die neue übernehmen
-[ ] Login-Komponente: Passwort-Auge einbauen:
-      const [showPw, setShowPw] = useState(false);
-      <input name="password" type={showPw ? "text" : "password"} required />
-      <button type="button" onClick={() => setShowPw(!showPw)} aria-label="Passwort anzeigen">
-        {showPw ? "🙈" : "👁️"}</button>
+1. Dateien einbauen (menu-manager.tsx, dashboard/page.tsx, layout.tsx,
+   page.tsx, bestellen/* werden ERSETZT – lokale Tweaks vorher sichern)
+2. npx prisma migrate dev --name v11_occasions_ingredients
+   (legt Booking.occasions + MenuItem.ingredients an; ProductionDay
+   kommt mit, falls phase10b_production noch fehlt)
+3. .env: CRON_SECRET=<openssl rand -base64 32>
+4. Server-Cron (nur Produktiv): 0 18 * * * docker compose -f
+   /opt/urbanfood/docker-compose.prod.yml exec -T app sh -c
+   "curl -X POST -H 'x-cron-secret: $CRON_SECRET'
+   http://localhost:3000/api/coffee/production-order"
+5. Lokal testen, dann Push nach Jimmys OK
 
 ========================================================
-SCHRITT 2: Datenbank
+TEST (abnehmen Punkt für Punkt)
 ========================================================
-npx prisma migrate dev --name vendor_stammdaten_suppliers
-  (falls "phase7_coffee" noch fehlt, legt migrate dev beide an)
-SEED_ADMIN_PASSWORD=<stark> SEED_STAFF_PASSWORD=<stark> npm run db:seed
-
-========================================================
-SCHRITT 3: Stammdaten-Import (8 echte Stände)
-========================================================
-SEED_VENDOR_PASSWORD=<stark, für alle 8 Betreiber-Logins> npx tsx prisma/import-stammdaten.ts
-Erwartung: 8x "OK: <Demo> -> <echter Name>" + "Fertig: 8 von 8"
-
-========================================================
-SCHRITT 4: TEST
-========================================================
-[ ] Homepage: breites URBANFOOD-Logo unter Header, 8 echte Stände mit
-    Signature-Gerichten (Fox Pizza, AL's Smashburger, Zaiqa, Tibet Kitchen,
-    Dolma, Zeus, HUM Kitchen, Luckys Thai Food), Studenten-Banner
-[ ] Design: schwarz/weiss, weisse Buttons, goldene Akzente; Footer mit
-    Impressum/Datenschutz
-[ ] /bestellen: Mengenfelder starten LEER; Testbestellung für morgen möglich
-[ ] Admin (info@urbanfoodnet.ch): Übersicht -> Coffee-Bestellung bestätigen
-    (KEIN Lagerfehler mehr nötig hier, aber: Lagerabzug bei Confirm noch
-    aktiv = normal für v10-komplett), Mietflächen sehen, Lieferanten CRUD,
-    Betreiber-Verwaltung mit internen Stammdaten
-[ ] Staff (staff@urbanfoodnet.ch): Bestelltafel, Theke mit Bar + Rückgeld,
-    leere Mengenfelder
-[ ] Betreiber-Login: info@luckysthaifood.ch funktioniert (Vendor)
-[ ] Login: Auge-Icon zeigt Passwort
-[ ] Impressum: Brudis AG + UID, kein Wort "Foodcourt"
-[ ] Interne Stammdaten (Firma/Adresse/Phone) nirgends auf öffentlichen Seiten
-
-========================================================
-SCHRITT 5: PUSH (erst nach Jimmys OK)
-========================================================
-git add . && git commit -m "v10: Komplett (Design, Stammdaten, Lieferanten,
-Mietflächen, POS, echte Stände)" && git push
-Danach: Merge auf main, Deploy via Pipeline, Claw prüft automatisch.
-
-## Kontrollierter Merge im lokalen Work-Stand
-
-- Bestehende STAFF-Rolle in `src/types/next-auth.d.ts` bleibt erhalten.
-- Sessionabhängige Login-/Logout-Navigation über `NavLinks` bleibt erhalten.
-- Passwort-Auge mit Anzeigen/Verbergen bleibt erhalten.
-- „Übersicht“, typisierte Admin/Vendor-Rollenzuweisung, `chfFmt`, weisse Buttons,
-  responsive Styles und sofortige lokale Lageranzeige bleiben erhalten.
-- Beim Seed bleibt die v9-Korrektur für `agentKey` erhalten; die im Paket
-  fehlenden Enum-/Mietflächen-Typen wurden ergänzt.
-- Betreiber-POST speichert auch die neuen internen Stammdaten.
-- Leere optionale Felder werden als `null`, nicht als Text `"null"`, gespeichert.
-- Der Stammdaten-Import akzeptiert bereits importierte echte Namen, aktualisiert
-  Betreiber-Passwort-Hashes und benennt verknüpfte Küchen-Mietflächen ebenfalls um.
-
-## Lokale Abnahme am 18.12.2026
-
-- Drei Migrationen applied und Datenbank synchron; letzte Migration:
-  `20261217232613_vendor_stammdaten_suppliers`.
-- Seed mit starken lokalen Passwörtern erfolgreich.
-- Stammdaten-Import: 8 von 8 echten Ständen; acht Betreiber-Logins mit starkem
-  lokalem Start-Passwort verifiziert.
-- `npx tsc --noEmit` und `npm run build` erfolgreich.
-- Elf Abnahmegruppen in echtem Chromium: 10 PASS, 1 WARN, 0 FAIL.
-- Warnung: Der 19.12.2026 ist ein Samstag. Die vorhandene serverseitige
-  Mo–Fr-Regel lehnt den Termin erwartungsgemäss mit HTTP 400 ab. Die komplette
-  Bestell-/Admin-/Staff-Strecke wurde daher erfolgreich mit Montag,
-  21.12.2026 um 08:30 getestet. Die Geschäftsregel wurde nicht geändert.
-- Temporärer Lieferant und Standbetreiber entfernt. Lokale Testbestellungen und
-  Thekenverkäufe bleiben nur in der lokalen Testdatenbank.
-- Kein Commit, Push oder Produktionsdeployment durchgeführt.
-
-Hinweis für ein späteres Deployment: Die neue Migration ersetzt die alten
-v10a-Lieferantenfelder `name`/`active` durch das erweiterte Stammdatenmodell.
-Vor `migrate deploy` ist wie üblich eine Sicherung erforderlich, falls bereits
-manuell Lieferanten erfasst wurden.
+[ ] Startseite: Kacheln gleich hoch, nur Name+Preis, "mehr Details" klickbar
+[ ] Stand-Seite: Banner, grosses Logo, Zutaten bei Produkten
+[ ] Betreiber: Beschreibung editieren (140-Zeichen-Zähler), Logo + Bild +
+      Zutaten hochladen
+[ ] /bestellen: +/− Buttons sichtbar, Hinweis April 2027 oben
+[ ] /anfrage: Anlässe-Chips wählbar, Hinweis beim Button, "Catering"
+      im Menü landet direkt hier
+[ ] Admin: Buchungstabelle zeigt Anlässe unter dem Erlebnis
+[ ] Staff: Tabs + Tagesproduktion + Bestätigung; 18:00-curl sendet Mail
+[ ] Coffee-Band: Hinweis unter dem Bestellen-Button

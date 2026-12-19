@@ -1,8 +1,46 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import type { MenuItemDTO } from "@/lib/menu";
+
+// Phase 10b/v11: Produktbild und Zutaten am Produkt speichern
+async function uploadMenuImage(menuItemId: string, file: File): Promise<boolean> {
+  const up = new FormData();
+  up.append("file", file);
+  const res = await fetch("/api/uploads", { method: "POST", body: up });
+  if (!res.ok) return false;
+  const { url } = await res.json();
+  const patch = await fetch("/api/menu-image/" + menuItemId, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+  return patch.ok;
+}
+
+async function saveIngredients(menuItemId: string, ingredients: string): Promise<boolean> {
+  const patch = await fetch("/api/menu-image/" + menuItemId, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ingredients }),
+  });
+  return patch.ok;
+}
+
+type MenuItemDTO = {
+  id: string;
+  vendorName?: string;
+  name: string | null;
+  description: string;
+  category: string;
+  priceCents: number;
+  status: string;
+  draftName: string | null;
+  draftDescription: string;
+  draftCategory: string;
+  draftPriceCents: number;
+  ingredients: string;
+  imagePath: string | null;
+};
 
 const STATUS_LABELS: Record<string, string> = {
   PENDING: "Wartet auf Freigabe",
@@ -10,203 +48,189 @@ const STATUS_LABELS: Record<string, string> = {
   REJECTED: "Abgelehnt",
 };
 
-const STATUS_COLORS: Record<string, string> = {
-  PENDING: "#ffb347",
-  PUBLISHED: "#7bc97b",
-  REJECTED: "#ff8a8a",
-};
-
 const chf = (cents: number) => "CHF " + (cents / 100).toFixed(2);
 
-export default function MenuManager({ role, items }: { role: "VENDOR" | "ADMIN"; items: MenuItemDTO[] }) {
-  const router = useRouter();
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+export default function MenuManager({
+  role,
+  items: initial,
+}: {
+  role: "ADMIN" | "VENDOR";
+  items: MenuItemDTO[];
+}) {
+  const [items, setItems] = useState(initial);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [showNew, setShowNew] = useState(false);
+  const [error, setError] = useState("");
 
-  async function call(url: string, method: string, body?: object) {
-    setBusy(true);
-    setMsg("");
-    const res = await fetch(url, {
-      method,
+  async function createItem(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const res = await fetch("/api/menu", {
+      method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: body ? JSON.stringify(body) : undefined,
+      body: JSON.stringify({
+        name: fd.get("name"),
+        description: fd.get("description"),
+        category: fd.get("category"),
+        priceCents: Math.round(parseFloat(String(fd.get("price") || "0")) * 100),
+      }),
     });
-    const data = await res.json().catch(() => ({}));
-    setBusy(false);
+    if (res.ok) {
+      const payload = await res.json();
+      const created = payload.item as MenuItemDTO;
+      const img = fd.get("imageFile") as File | null;
+      if (img && img.size > 0) {
+        await uploadMenuImage(created.id, img);
+      }
+      await saveIngredients(created.id, String(fd.get("ingredients") || ""));
+      setItems([created, ...items]);
+      setShowNew(false);
+      form.reset();
+      setError("");
+    } else {
+      setError("Speichern fehlgeschlagen.");
+    }
+  }
+
+  async function saveDraft(id: string, e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const name = String(fd.get("draftName") || "");
+    if (!name.trim()) {
+      setError("Name darf nicht leer sein.");
+      return;
+    }
+    const description = String(fd.get("draftDescription") || "");
+    const category = String(fd.get("draftCategory") || "");
+    const priceCents = Math.round(parseFloat(String(fd.get("draftPrice") || "0")) * 100);
+    const res = await fetch("/api/menu/" + id, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, description, category, priceCents }),
+    });
+    if (res.ok) {
+      const payload = await res.json();
+      const updated = payload.item as MenuItemDTO;
+      const img = fd.get("imageFile") as File | null;
+      if (img && img.size > 0) {
+        await uploadMenuImage(id, img);
+      }
+      await saveIngredients(id, String(fd.get("ingredients") || ""));
+      setItems(items.map((it) => (it.id === id ? updated : it)));
+      setEditing(null);
+      setError("");
+    } else {
+      setError("Speichern fehlgeschlagen.");
+    }
+  }
+
+  async function transition(id: string, action: "approve" | "reject") {
+    const status = action === "approve" ? "PUBLISHED" : "REJECTED";
+    const res = await fetch("/api/menu/" + id, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
     if (!res.ok) {
-      setMsg("Fehler: " + (data.error ?? res.status));
-      return false;
+      setError("Aktion fehlgeschlagen.");
+      return;
     }
-    setMsg(
-      data.mailSent === false
-        ? "Gespeichert – Admin-Benachrichtigung als Entwurf in der Konsole"
-        : "OK"
-    );
-    router.refresh();
-    return true;
+    const payload = await res.json();
+    const updated = payload.item as MenuItemDTO;
+    setItems(items.map((it) => (it.id === id ? updated : it)));
+    setError("");
   }
 
-  async function createItem(fd: FormData) {
-    const ok = await call("/api/menu", "POST", {
-      name: fd.get("name"),
-      description: fd.get("description"),
-      category: fd.get("category"),
-      priceCents: Math.round(parseFloat(String(fd.get("price") || "0")) * 100),
-    });
-    if (ok) (document.getElementById("menu-create-form") as HTMLFormElement)?.reset();
-  }
-
-  async function updateItem(id: string, fd: FormData) {
-    const ok = await call(`/api/menu/${id}`, "PATCH", {
-      name: fd.get("name"),
-      description: fd.get("description"),
-      category: fd.get("category"),
-      priceCents: Math.round(parseFloat(String(fd.get("price") || "0")) * 100),
-    });
-    if (ok) setEditingId(null);
-  }
-
-  async function setStatus(id: string, status: "PUBLISHED" | "REJECTED") {
-    await call(`/api/menu/${id}`, "PATCH", { status });
-  }
-
-  async function remove(id: string) {
-    if (!confirm("Angebot wirklich loeschen?")) return;
-    await call(`/api/menu/${id}`, "DELETE");
-  }
-
-  const badge = (s: string) => (
-    <span style={{ color: STATUS_COLORS[s], fontSize: "0.85rem", fontWeight: 600 }}>
-      {STATUS_LABELS[s]}
-    </span>
-  );
-
-  const inputStyle = { padding: "0.4rem" } as const;
-
-  // ---------- ADMIN: Freigabe-Liste ----------
-  if (role === "ADMIN") {
-    if (items.length === 0) {
-      return <p style={{ color: "#8f867a" }}>Keine Angebote warten auf Freigabe.</p>;
-    }
-    return (
-      <div>
-        <table>
-          <thead>
-            <tr><th>Foodstand</th><th>Angebot</th><th>Kategorie</th><th>Preis</th><th>Aktion</th></tr>
-          </thead>
-          <tbody>
-            {items.map((m) => (
-              <tr key={m.id}>
-                <td>{m.vendorName}</td>
-                <td>
-                  <strong>{m.name}</strong>
-                  {m.description && <div style={{ fontSize: "0.85rem", color: "#8f867a" }}>{m.description}</div>}
-                </td>
-                <td>{m.category || "-"}</td>
-                <td>{chf(m.priceCents)}</td>
-                <td style={{ whiteSpace: "nowrap" }}>
-                  <button onClick={() => setStatus(m.id, "PUBLISHED")} disabled={busy} style={{ marginRight: "0.4rem" }}>
-                    Live schalten
-                  </button>
-                  <button onClick={() => setStatus(m.id, "REJECTED")} disabled={busy}>
-                    Ablehnen
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {msg && <p style={{ color: "#8f867a" }}>{msg}</p>}
-      </div>
-    );
-  }
-
-  // ---------- VENDOR: eigene Angebote verwalten ----------
   return (
-    <div>
-      <h3>Neues Angebot</h3>
-      <form id="menu-create-form" action={createItem} style={{ marginTop: "0.5rem" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.8rem" }}>
-          <div>
-            <label>Name *</label>
-            <input name="name" required style={inputStyle} placeholder="z. B. Pad Thai Box" />
-          </div>
-          <div>
-            <label>Preis (CHF)</label>
-            <input name="price" type="number" step="0.05" min="0" style={inputStyle} placeholder="14.50" />
-          </div>
-        </div>
-        <label>Kategorie</label>
-        <input name="category" style={inputStyle} placeholder="z. B. Hauptgang, Vegan, Dessert" />
-        <label>Beschreibung</label>
-        <textarea name="description" rows={2} style={inputStyle} placeholder="Kurzbeschreibung fuer die Website" />
-        <button type="submit" disabled={busy}>Angebot einreichen</button>
-      </form>
+    <>
+      {error && <p style={{ color: "#ff8a8a" }}>{error}</p>}
 
-      <h3 style={{ marginTop: "2rem" }}>Meine Angebote ({items.length})</h3>
-      {items.length === 0 ? (
-        <p style={{ color: "#8f867a" }}>Noch keine Angebote erfasst.</p>
-      ) : (
-        <table>
-          <thead>
-            <tr><th>Angebot</th><th>Kategorie</th><th>Preis</th><th>Status</th><th>Aktion</th></tr>
-          </thead>
-          <tbody>
-            {items.map((m) => (
-              <tr key={m.id}>
-                <td>
-                  {editingId === m.id ? (
-                    <form action={(fd) => updateItem(m.id, fd)} style={{ gap: "0.4rem", marginTop: 0 }}>
-                      <input name="name" defaultValue={m.name ?? ""} required style={inputStyle} />
-                      <input name="category" defaultValue={m.category} placeholder="Kategorie" style={inputStyle} />
-                      <input name="price" type="number" step="0.05" min="0"
-                        defaultValue={(m.priceCents / 100).toFixed(2)} style={inputStyle} />
-                      <textarea name="description" rows={2} defaultValue={m.description} style={inputStyle} />
-                      <div style={{ display: "flex", gap: "0.4rem" }}>
-                        <button type="submit" disabled={busy}>Speichern</button>
-                        <button type="button" onClick={() => setEditingId(null)} disabled={busy}>
-                          Abbrechen
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <>
-                      <strong>{m.name}</strong>
-                      {m.description && <div style={{ fontSize: "0.85rem", color: "#8f867a" }}>{m.description}</div>}
-                    </>
-                  )}
-                </td>
-                <td>{m.category || "-"}</td>
-                <td>{chf(m.priceCents)}</td>
-                <td>
-                  {badge(m.status)}
-                  {m.hasDraft && m.hasLive && (
-                    <div style={{ fontSize: "0.78rem", color: "#8f867a", marginTop: "0.2rem" }}>
-                      Live-Version bleibt bis zur Freigabe sichtbar
-                    </div>
-                  )}
-                </td>
-                <td style={{ whiteSpace: "nowrap" }}>
-                  {editingId !== m.id && (
-                    <>
-                      <button onClick={() => setEditingId(m.id)} disabled={busy} style={{ marginRight: "0.4rem" }}>
-                        Bearbeiten
-                      </button>
-                      <button onClick={() => remove(m.id)} disabled={busy}>Loeschen</button>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {role === "VENDOR" && (
+        <button style={{ marginBottom: "12px" }} onClick={() => setShowNew(!showNew)}>
+          {showNew ? "Abbrechen" : "Neues Angebot"}
+        </button>
       )}
-      <p style={{ color: "#8f867a", fontSize: "0.9rem", marginTop: "0.8rem" }}>
-        Aenderungen muessen vom Admin freigegeben werden. Die bisherige Version bleibt
-        auf der Website sichtbar, bis die Aenderung freigegeben wurde.
-      </p>
-      {msg && <p style={{ color: "#8f867a" }}>{msg}</p>}
-    </div>
+
+      {showNew && (
+        <form onSubmit={createItem} style={{ maxWidth: "480px", marginBottom: "16px" }}>
+          <label>Name *</label>
+          <input name="name" required />
+          <label>Kategorie</label>
+          <input name="category" placeholder="z.B. Vegan, Scharf, Dessert" />
+          <label>Beschreibung</label>
+          <textarea name="description" rows={2} />
+          <label>Preis (CHF)</label>
+          <input name="price" type="number" step="0.05" min="0" />
+          <label>Zutaten (kommagetrennt, optional – erscheint auf der Stand-Seite)</label>
+          <input name="ingredients" maxLength={500} placeholder="z.B. Weizen, Sesam, Laktose" />
+          <label>Produktbild (optional, JPG/PNG/WEBP, max 5 MB)</label>
+          <input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" />
+          <button type="submit">Speichern</button>
+        </form>
+      )}
+
+      {items.length === 0 ? (
+        <p style={{ color: "#8f867a" }}>Noch keine Angebote.</p>
+      ) : (
+        items.map((it) => (
+          <div key={it.id} className="card" style={{ marginBottom: "12px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
+              <div>
+                {role === "ADMIN" && it.vendorName && (
+                  <div style={{ fontSize: "0.85rem", color: "#8f867a" }}>{it.vendorName}</div>
+                )}
+                <strong>{it.name ?? it.draftName}</strong>
+                {it.category && <span style={{ color: "#8f867a" }}> · {it.category}</span>}
+                <div style={{ fontSize: "0.9rem" }}>{chf(it.priceCents)}</div>
+                {(it.description || it.draftDescription) && (
+                  <p style={{ margin: "4px 0 0", color: "#8f867a", fontSize: "0.9rem" }}>
+                    {it.description || it.draftDescription}
+                  </p>
+                )}
+              </div>
+              <div>{STATUS_LABELS[it.status] ?? it.status}</div>
+            </div>
+
+            {role === "VENDOR" && (
+              <div style={{ marginTop: "8px" }}>
+                {it.status !== "PENDING" && (
+                  <button onClick={() => setEditing(editing === it.id ? null : it.id)}>
+                    {editing === it.id ? "Schliessen" : "Bearbeiten"}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {role === "ADMIN" && it.status === "PENDING" && (
+              <div style={{ marginTop: "8px" }}>
+                <button onClick={() => transition(it.id, "approve")}>Freigeben</button>
+                <button style={{ marginLeft: "6px" }} onClick={() => transition(it.id, "reject")}>
+                  Ablehnen
+                </button>
+              </div>
+            )}
+
+            {role === "VENDOR" && editing === it.id && (
+              <form onSubmit={(e) => saveDraft(it.id, e)} style={{ marginTop: "8px", maxWidth: "480px" }}>
+                <label>Name *</label>
+                <input name="draftName" defaultValue={it.draftName ?? it.name ?? ""} required />
+                <label>Kategorie</label>
+                <input name="draftCategory" defaultValue={it.draftCategory ?? it.category ?? ""} />
+                <label>Beschreibung</label>
+                <textarea name="draftDescription" rows={2} defaultValue={it.draftDescription ?? it.description ?? ""} />
+                <label>Preis (CHF)</label>
+                <input name="draftPrice" type="number" step="0.05" min="0" defaultValue={((it.draftPriceCents || it.priceCents) / 100).toFixed(2)} required />
+                <label>Zutaten (kommagetrennt)</label>
+                <input name="ingredients" defaultValue={it.ingredients} maxLength={500} placeholder="z.B. Weizen, Sesam, Laktose" />
+                <label>Produktbild ändern (optional)</label>
+                <input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" />
+                <button type="submit">Speichern</button>
+              </form>
+            )}
+          </div>
+        ))
+      )}
+    </>
   );
 }

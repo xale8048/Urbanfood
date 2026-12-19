@@ -8,6 +8,7 @@ import {
   CHANNEL_LABELS,
   chfFmt,
 } from "@/lib/coffee";
+import ProductionOverview from "./production-overview";
 
 export type CoffeeProductDTO = {
   id: string;
@@ -202,12 +203,7 @@ export default function CoffeeSection({
                     <button style={{ marginLeft: "6px" }} onClick={() => transition(o.id, "CANCELLED")}>Ablehnen</button>
                   </>
                 )}
-                {o.status === "CONFIRMED" && (
-                  <>
-                    <span style={{ fontSize: "0.85rem", color: "#8f867a" }}>in Vorbereitung</span>
-                    <button style={{ marginLeft: "6px" }} onClick={() => transition(o.id, "CANCELLED")}>Stornieren</button>
-                  </>
-                )}
+                {o.status === "CONFIRMED" && <span style={{ fontSize: "0.85rem", color: "#8f867a" }}>in Vorbereitung</span>}
                 {o.status === "PICKED_UP" && <span style={{ fontSize: "0.85rem", color: "#7dd87d" }}>bezahlt</span>}
                 {(o.status === "PREPARING" || o.status === "READY") && (
                   <span style={{ fontSize: "0.85rem", color: "#ffb347" }}>läuft</span>
@@ -217,6 +213,13 @@ export default function CoffeeSection({
           ))}
         </tbody>
       </table>
+
+      <h3 style={{ marginTop: "2rem" }}>Tagesproduktion (kommende 7 Tage)</h3>
+      <p style={{ fontSize: "0.85rem", color: "#8f867a", margin: "0 0 8px" }}>
+        Gesamtmengen pro Abholtag. Staff bestätigt die Tagesbestellung (bis 14:45),
+        der Agent mailt sie um 18:00 an die Lieferanten. Lieferanten-E-Mail: Stammdaten oben.
+      </p>
+      <ProductionOverview canConfirm />
 
       <h3 style={{ marginTop: "2rem" }}>Produkte</h3>
       <button style={{ marginBottom: "10px" }} onClick={() => setShowNew(!showNew)}>

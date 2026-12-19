@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isValidPickup, earliestPickupDate } from "@/lib/coffee";
-import { PaymentMethod, Prisma } from "@prisma/client";
+import { isValidPickup, earliestPickupDate, PAYMENT_LABELS } from "@/lib/coffee";
+import type { PaymentMethod } from "@prisma/client";
 
 export async function GET() {
   const session = await auth();
@@ -32,14 +32,14 @@ export async function POST(req: NextRequest) {
   } = body;
 
   const isCounter = channel === "COUNTER";
-  const counterPaymentMethod = String(paymentMethod ?? "") as PaymentMethod;
+  const payment = String(paymentMethod ?? "");
   if (isCounter) {
     // Thekenverkauf: nur STAFF oder Admin
     if (!session?.user || !["STAFF", "ADMIN"].includes(session.user.role as string)) {
       return NextResponse.json({ error: "Nicht erlaubt" }, { status: 403 });
     }
-    if (!paymentMethod) {
-      return NextResponse.json({ error: "Zahlungsart fehlt" }, { status: 400 });
+    if (!Object.keys(PAYMENT_LABELS).includes(payment)) {
+      return NextResponse.json({ error: "Zahlungsart fehlt oder ist ungültig" }, { status: 400 });
     }
   } else {
     // Online-Bestellung: öffentlich, aber mit Regeln
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
   const products = await prisma.product.findMany({ where: { id: { in: ids }, active: true } });
   const priceMap = new Map(products.map((p) => [p.id, p]));
 
-  const orderItems: Prisma.PickupOrderItemUncheckedCreateWithoutOrderInput[] = [];
+  const orderItems: { productId: string; quantity: number; priceCents: number }[] = [];
   for (const i of items) {
     const p = priceMap.get(i.productId);
     const qty = Math.floor(Number(i.quantity));
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
         pickupDate: isCounter ? new Date() : new Date(String(pickupDate)),
         status: isCounter ? "PICKED_UP" : "PLACED",
         channel: isCounter ? "COUNTER" : "WEB",
-        paymentMethod: isCounter ? counterPaymentMethod : null,
+        paymentMethod: isCounter ? payment as PaymentMethod : null,
         paidAt: isCounter ? new Date() : null,
         notes: String(notes ?? ""),
         items: { create: orderItems },

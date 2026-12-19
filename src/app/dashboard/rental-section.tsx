@@ -48,8 +48,7 @@ export default function RentalSection({
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const fd = new FormData(form);
+    const fd = new FormData(e.currentTarget);
     const res = await fetch("/api/rentals", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -64,7 +63,7 @@ export default function RentalSection({
       const created = await res.json();
       setUnits([...units, { ...created, vendorName: vendors.find((v) => v.id === created.vendorId)?.name ?? null }]);
       setShowNew(false);
-      form.reset();
+      e.currentTarget.reset();
       setError("");
     } else setError("Erstellen fehlgeschlagen.");
   }

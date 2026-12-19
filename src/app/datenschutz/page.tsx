@@ -4,7 +4,7 @@ export default function DatenschutzPage() {
   return (
     <section className="narrow">
       <h1>Datenschutzerklärung</h1>
-      <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+      <p style={{ fontSize: "0.9rem", color: "#8f867a" }}>
         Stand: Dezember 2026
       </p>
 
@@ -57,7 +57,7 @@ export default function DatenschutzPage() {
         Marketing-Cookies zum Einsatz.
       </p>
 
-      <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "2rem" }}>
+      <p style={{ fontSize: "0.8rem", color: "#8f867a", marginTop: "2rem" }}>
         Hinweis: Diese Erklärung ist eine Vorlage und ersetzt keine
         Rechtsberatung. Vor dem offiziellen Launch durch Fachperson prüfen lassen.
       </p>

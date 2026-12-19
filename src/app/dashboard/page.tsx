@@ -18,8 +18,10 @@ import RentalSection, { RentalUnitDTO } from "./rental-section";
 import SupplierSection, { SupplierDTO } from "./supplier-section";
 import VendorsAdmin, { VendorAdminDTO } from "./vendors-admin";
 import CoffeeBoard from "./coffee-board";
+import VendorLogoUploader from "./vendor-logo-uploader";
+import VendorProfile from "./vendor-profile";
 import { toMenuDTO } from "@/lib/menu";
-import { experienceLabel } from "@/lib/experiences";
+import { experienceLabel, occasionLabel } from "@/lib/experiences";
 import { NewsDTO, VendorTaskDTO, VendorDocumentDTO } from "@/lib/documents";
 import {
   PAYMENT_LABELS,
@@ -43,7 +45,7 @@ export default async function DashboardPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const role = session.user.role as string;
+  const role = session.user.role;
 
   // Phase 7: Mitarbeiterin (STAFF) sieht nur die Bestelltafel + Theke
   if (role === "STAFF") {
@@ -116,7 +118,14 @@ export default async function DashboardPage() {
                 <tr key={b.id}>
                   <td>{b.eventDate.toLocaleDateString("de-CH")}</td>
                   <td>{b.guests}</td>
-                  <td>{experienceLabel(b.experience)}</td>
+                  <td>
+                {experienceLabel(b.experience)}
+                {b.occasions && (
+                  <div style={{ fontSize: "0.8rem", color: "#8f867a" }}>
+                    {b.occasions.split(",").map((o) => occasionLabel(o.trim())).filter(Boolean).join(", ")}
+                  </div>
+                )}
+              </td>
                   <td>{STATUS_LABELS[b.status] ?? b.status}</td>
                 </tr>
               ))}
@@ -181,7 +190,7 @@ export default async function DashboardPage() {
       eventDate: b.eventDate.toLocaleDateString("de-CH"),
     }));
 
-    // Phase 5: Agenten + Aufgaben-Warteschlange
+    // Phase 5: Agenten + Aufgaben-Queue
     const agents = await prisma.agent.findMany({
       where: { active: true },
       include: { tasks: { where: { status: { notIn: ["DONE", "DISMISSED"] } } } },
@@ -325,7 +334,6 @@ export default async function DashboardPage() {
       byMethod,
       top: [...topMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5),
     };
-
     // Phase 10a: Mietflächen, Lieferanten, Betreiber-Verwaltung
     const rentalUnits = await prisma.rentalUnit.findMany({
       include: { vendor: { select: { name: true } } },
@@ -408,7 +416,7 @@ export default async function DashboardPage() {
   return (
     <>
       <h1>
-        Übersicht {role === "VENDOR" && vendors.find((v) => v.id === session.user.vendorId)
+        Dashboard {role === "VENDOR" && vendors.find((v) => v.id === session.user.vendorId)
           ? "– " + vendors.find((v) => v.id === session.user.vendorId)!.name
           : ""}
       </h1>
@@ -435,7 +443,14 @@ export default async function DashboardPage() {
               <td>{b.customerName}</td>
               <td>{b.eventDate.toLocaleDateString("de-CH")}</td>
               <td>{b.guests}</td>
-              <td>{experienceLabel(b.experience)}</td>
+              <td>
+                {experienceLabel(b.experience)}
+                {b.occasions && (
+                  <div style={{ fontSize: "0.8rem", color: "#8f867a" }}>
+                    {b.occasions.split(",").map((o) => occasionLabel(o.trim())).filter(Boolean).join(", ")}
+                  </div>
+                )}
+              </td>
               <td>{b.vendor?.name ?? "-"}</td>
               <td>{chf(b.amountCents)}</td>
               {role === "ADMIN" && <td>{chf(Math.round(b.amountCents * 0.3))}</td>}
@@ -446,7 +461,7 @@ export default async function DashboardPage() {
                   status={b.status}
                   vendorId={b.vendorId}
                   vendors={vendors.map((v) => ({ id: v.id, name: v.name }))}
-                  role={role === "ADMIN" ? "ADMIN" : "VENDOR"}
+                  role={role}
                 />
               </td>
             </tr>
@@ -457,7 +472,7 @@ export default async function DashboardPage() {
       {role === "ADMIN" && (
         <>
           <h2>Freigaben ({menuDTO.length})</h2>
-          <MenuManager role={"ADMIN"} items={menuDTO} />
+          <MenuManager role="ADMIN" items={menuDTO} />
 
           <h2 style={{ marginTop: "2.5rem" }}>Agenten</h2>
           <AgentSection agents={agentDTO} tasks={taskDTO} />
@@ -507,6 +522,18 @@ export default async function DashboardPage() {
       {role === "VENDOR" && (
         <>
           <VendorPortal news={vendorNews} tasks={vendorTaskDTO} documents={vendorDocDTO} />
+
+          <h2 style={{ marginTop: "2.5rem" }}>Mein Stand</h2>
+          <VendorProfile
+            description={await prisma.vendor
+              .findUnique({ where: { id: session.user.vendorId ?? "" }, select: { description: true } })
+              .then((v) => v?.description ?? "")}
+          />
+          <VendorLogoUploader
+            logoPath={await prisma.vendor
+              .findUnique({ where: { id: session.user.vendorId ?? "" }, select: { logoPath: true } })
+              .then((v) => v?.logoPath ?? null)}
+          />
 
           <h2 style={{ marginTop: "2.5rem" }}>Meine Angebote</h2>
           <MenuManager role="VENDOR" items={menuDTO} />
