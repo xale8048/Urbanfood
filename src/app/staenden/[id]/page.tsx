@@ -16,7 +16,6 @@ export default async function StandPage({
         where: { name: { not: null }, status: "PUBLISHED" },
         orderBy: { name: "asc" },
       },
-      signatures: { orderBy: { sortOrder: "asc" } },
     },
   });
   if (!vendor) notFound();
@@ -50,33 +49,7 @@ export default async function StandPage({
         <p style={{ maxWidth: "560px", margin: "0.6rem auto", fontSize: "1.05rem" }}>
           {vendor.description}
         </p>
-        {vendor.specialties && (
-          <div style={{ marginTop: "0.6rem" }}>
-            <span style={{ color: "#8f867a" }}>Signature: </span>
-            {vendor.specialties.split(",").map((s) => s.trim()).filter(Boolean).map((s) => (
-              <span key={s} style={{
-                display: "inline-block", background: "#2c2620",
-                borderRadius: "6px", padding: "3px 10px", margin: "2px 4px", fontSize: "0.9rem",
-              }}>{s}</span>
-            ))}
-          </div>
-        )}
       </section>
-
-      {vendor.signatures.length > 0 && (
-        <div className="grid" style={{ marginBottom: "2rem" }}>
-          {vendor.signatures.map((signature) => (
-            <div className="card" key={signature.id}>
-              <strong>{signature.title}</strong>
-              {signature.description && (
-                <p className="muted" style={{ marginBottom: 0, fontSize: "0.9rem" }}>
-                  {signature.description}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
 
       {vendor.menuItems.length > 0 && (
         <section>

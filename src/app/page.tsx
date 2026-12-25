@@ -53,17 +53,6 @@ export default async function HomePage() {
                 </div>
               </div>
               <p>{v.description}</p>
-              {v.specialties && (
-                <div style={{ fontSize: "0.85rem", marginBottom: "8px" }}>
-                  <span style={{ color: "var(--muted)" }}>Signature: </span>
-                  {v.specialties.split(",").map((s) => s.trim()).filter(Boolean).map((s) => (
-                    <span key={s} style={{
-                      display: "inline-block", background: "var(--border)",
-                      borderRadius: "6px", padding: "2px 8px", margin: "2px 4px 2px 0", fontSize: "0.8rem",
-                    }}>{s}</span>
-                  ))}
-                </div>
-              )}
               {byVendor.get(v.id) && byVendor.get(v.id)!.length > 0 && (
                 <ul className="menu-list">
                   {byVendor.get(v.id)!.map((m) => (

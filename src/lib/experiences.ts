@@ -4,7 +4,7 @@ export type Experience = {
   value: string;
   label: string;
   teaser: string;
-  highlight?: boolean; // Signature-Erlebnisse der Vision
+  highlight?: boolean; // Hervorgehobene Erlebnisse der Vision
 };
 
 // Teaser bewusst gleich lang gehalten (~140-170 Zeichen), damit die

@@ -10,7 +10,6 @@ const PUBLIC_FIELDS = [
   ["name", "Name *"],
   ["cuisine", "Küche / Region"],
   ["description", "Beschreibung"],
-  ["specialties", "Signature-Gerichte (kommagetrennt)"],
   ["email", "Öffentliche E-Mail"],
 ] as const;
 

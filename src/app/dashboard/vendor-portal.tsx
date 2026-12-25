@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { NewsDTO, VendorTaskDTO, VendorDocumentDTO, DOCUMENT_CATEGORY_LABELS } from "@/lib/documents";
-import SignaturesEditor from "@/components/signatures-editor";
 
 export default function VendorPortal({
   news,
@@ -62,8 +61,6 @@ export default function VendorPortal({
           </div>
         ))}
       </div>
-
-      <SignaturesEditor />
 
       <h2 style={{ marginTop: "2rem" }}>Meine Aufgaben ({openTasks.length} offen)</h2>
       {openTasks.length === 0 && pendingDocs.length === 0 && (
