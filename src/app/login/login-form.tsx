@@ -61,6 +61,7 @@ export default function LoginForm() {
       </div>
       {error && <p style={{ color: "#ff8a8a" }}>{error}</p>}
       <button type="submit" disabled={loading}>{loading ? "Pruefe..." : "Einloggen"}</button>
+      <p style={{ marginTop: 12 }}><a href="/passwort-vergessen">Passwort vergessen?</a></p>
     </form>
   );
 }

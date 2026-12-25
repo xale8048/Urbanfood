@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { NewsDTO, VendorTaskDTO, VendorDocumentDTO, DOCUMENT_CATEGORY_LABELS } from "@/lib/documents";
+import SignaturesEditor from "@/components/signatures-editor";
 
 export default function VendorPortal({
   news,
@@ -47,18 +48,22 @@ export default function VendorPortal({
 
       <h2>News</h2>
       {news.length === 0 && <p style={{ color: "#8f867a" }}>Aktuell keine News.</p>}
-      {news.map((n) => (
-        <div key={n.id} className="card" style={{ marginBottom: "8px" }}>
-          <strong>
-            {n.pinned ? "📌 " : ""}
-            {n.title}
-          </strong>
-          <div style={{ fontSize: "0.8rem", color: "#8f867a", margin: "2px 0 6px" }}>
-            {n.publishedAt}
+      <div style={{ maxHeight: 320, overflowY: "auto" }}>
+        {news.map((n) => (
+          <div key={n.id} className="card" style={{ marginBottom: "8px" }}>
+            <strong>
+              {n.pinned ? "📌 " : ""}
+              {n.title}
+            </strong>
+            <div style={{ fontSize: "0.8rem", color: "#8f867a", margin: "2px 0 6px" }}>
+              {n.publishedAt}
+            </div>
+            <p style={{ margin: 0, fontSize: "0.95rem" }}>{n.body}</p>
           </div>
-          <p style={{ margin: 0, fontSize: "0.95rem" }}>{n.body}</p>
-        </div>
-      ))}
+        ))}
+      </div>
+
+      <SignaturesEditor />
 
       <h2 style={{ marginTop: "2rem" }}>Meine Aufgaben ({openTasks.length} offen)</h2>
       {openTasks.length === 0 && pendingDocs.length === 0 && (

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PAYMENT_LABELS, ORDER_STATUS_LABELS, chfFmt } from "@/lib/coffee";
 import ProductionOverview from "./production-overview";
+import TomorrowSection from "@/components/tomorrow-section";
 
 function parseQty(raw: string): number {
   const n = parseInt(raw, 10);
@@ -203,6 +204,7 @@ export default function CoffeeBoard({
           {orders.length === 0 && (
             <p style={{ color: "#8f867a" }}>Keine offenen Bestellungen.</p>
           )}
+          <TomorrowSection canEdit={true} />
         </>
       )}
 

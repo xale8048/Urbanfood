@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   AdminDocumentDTO,
   DOCUMENT_CATEGORY_LABELS,
+  NewsDTO,
 } from "@/lib/documents";
 
 export type { AdminDocumentDTO };
@@ -11,11 +12,14 @@ export type { AdminDocumentDTO };
 export default function CommsSection({
   documents: initial,
   vendors,
+  news: initialNews,
 }: {
   documents: AdminDocumentDTO[];
   vendors: { id: string; name: string }[];
+  news: NewsDTO[];
 }) {
   const [documents, setDocuments] = useState(initial);
+  const [news, setNews] = useState(initialNews);
   const [showUpload, setShowUpload] = useState(false);
   const [showNews, setShowNews] = useState(false);
   const [showTask, setShowTask] = useState(false);
@@ -97,6 +101,17 @@ export default function CommsSection({
       }),
     });
     if (res.ok) {
+      const refreshed = await fetch("/api/news", { cache: "no-store" });
+      if (refreshed.ok) {
+        const items = await refreshed.json();
+        setNews(items.map((n: any) => ({
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          pinned: n.pinned,
+          publishedAt: new Date(n.publishedAt).toLocaleDateString("de-CH"),
+        })));
+      }
       setShowNews(false);
       e.currentTarget.reset();
       setError("");
@@ -227,6 +242,18 @@ export default function CommsSection({
           <button type="submit">Aufgabe zuweisen</button>
         </form>
       )}
+
+      <h3>News ({news.length}/10)</h3>
+      {news.length === 0 && <p style={{ color: "#8f867a" }}>Noch keine News.</p>}
+      <div style={{ maxHeight: 320, overflowY: "auto", marginBottom: "24px" }}>
+        {news.map((n) => (
+          <div key={n.id} className="card" style={{ marginBottom: "8px" }}>
+            <strong>{n.pinned ? "📌 " : ""}{n.title}</strong>
+            <div style={{ fontSize: "0.8rem", color: "#8f867a" }}>{n.publishedAt}</div>
+            <p style={{ marginBottom: 0 }}>{n.body}</p>
+          </div>
+        ))}
+      </div>
 
       <h3>Hochgeladene Dokumente</h3>
       {documents.length === 0 && <p style={{ color: "#8f867a" }}>Noch keine Dokumente.</p>}

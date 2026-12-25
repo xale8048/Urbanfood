@@ -3,6 +3,13 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { PAYMENT_LABELS } from "@/lib/coffee";
 import type { PaymentMethod, PickupOrderStatus } from "@prisma/client";
+import { fmtDate } from "@/lib/closures";
+import {
+  mailOrderCancelled,
+  mailOrderConfirmed,
+  mailOrderPickedUp,
+  mailOrderReady,
+} from "@/lib/mails";
 
 const ADMIN_TRANSITIONS: Record<string, string[]> = {
   PLACED: ["CONFIRMED", "CANCELLED"],
@@ -54,5 +61,28 @@ export async function PATCH(
       paidAt: to === "PICKED_UP" ? new Date() : order.paidAt,
     },
   });
+
+  if (to === "CONFIRMED") {
+    await mailOrderConfirmed(
+      updated.customerEmail,
+      updated.customerName,
+      fmtDate(updated.pickupDate),
+    );
+  } else if (to === "READY") {
+    await mailOrderReady(
+      updated.customerEmail,
+      updated.customerName,
+      fmtDate(updated.pickupDate),
+    );
+  } else if (to === "PICKED_UP") {
+    await mailOrderPickedUp(updated.customerEmail, updated.customerName);
+  } else if (to === "CANCELLED") {
+    await mailOrderCancelled(
+      updated.customerEmail,
+      updated.customerName,
+      "Storniert durch URBANFOOD",
+    );
+  }
+
   return NextResponse.json(updated);
 }

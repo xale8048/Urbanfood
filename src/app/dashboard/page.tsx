@@ -20,6 +20,10 @@ import VendorsAdmin, { VendorAdminDTO } from "./vendors-admin";
 import CoffeeBoard from "./coffee-board";
 import VendorLogoUploader from "./vendor-logo-uploader";
 import VendorProfile from "./vendor-profile";
+import UsersAdmin from "./users-admin";
+import ClosuresSection from "@/components/closures-section";
+import TomorrowSection from "@/components/tomorrow-section";
+import PasswordChange from "@/components/password-change";
 import { toMenuDTO } from "@/lib/menu";
 import { experienceLabel, occasionLabel } from "@/lib/experiences";
 import { NewsDTO, VendorTaskDTO, VendorDocumentDTO } from "@/lib/documents";
@@ -66,6 +70,7 @@ export default async function DashboardPage() {
       orderBy: { name: "asc" },
     });
     return (
+      <>
       <CoffeeBoard
         orders={boardOrders.map((o) => ({
           id: o.id,
@@ -84,6 +89,8 @@ export default async function DashboardPage() {
           stock: p.stock,
         }))}
       />
+      <PasswordChange />
+      </>
     );
   }
 
@@ -156,6 +163,7 @@ export default async function DashboardPage() {
   let taskDTO: AgentTaskDTO[] = [];
   let projectDTO: ProjectDTO[] = [];
   let docDTO: AdminDocumentDTO[] = [];
+  let adminNews: NewsDTO[] = [];
   let coffeeProductDTO: CoffeeProductDTO[] = [];
   let coffeeOrderDTO: CoffeeOrderDTO[] = [];
   let coffeeStatsDTO: CoffeeStatsDTO | null = null;
@@ -256,8 +264,22 @@ export default async function DashboardPage() {
       totalRecipients: d.vendors.length,
       acked: d.vendors.filter((v) => v.acknowledgedAt).length,
     }));
+    const news = await prisma.newsPost.findMany({
+      where: { OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+      orderBy: [{ pinned: "desc" }, { publishedAt: "desc" }],
+      take: 10,
+    });
+    adminNews = news.map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      pinned: n.pinned,
+      publishedAt: n.publishedAt.toLocaleDateString("de-CH"),
+    }));
+
     // Phase 7: URBANFOOD & Coffee
     const coffeeProductsRaw = await prisma.product.findMany({
+      include: { supplier: { select: { companyName: true } } },
       orderBy: [{ category: "asc" }, { name: "asc" }],
     });
     coffeeProductDTO = coffeeProductsRaw.map((p) => ({
@@ -269,6 +291,8 @@ export default async function DashboardPage() {
       stock: p.stock,
       unit: p.unit,
       active: p.active,
+      supplierId: p.supplierId,
+      supplierName: p.supplier?.companyName ?? null,
     }));
 
     const pickupOrdersRaw = await prisma.pickupOrder.findMany({
@@ -481,17 +505,25 @@ export default async function DashboardPage() {
           <ProjectSection projects={projectDTO} />
 
           <h2 style={{ marginTop: "2.5rem" }}>Dokumente & Kommunikation</h2>
-          <CommsSection documents={docDTO} vendors={vendors.map((v) => ({ id: v.id, name: v.name }))} />
+          <CommsSection
+            documents={docDTO}
+            vendors={vendors.map((v) => ({ id: v.id, name: v.name }))}
+            news={adminNews}
+          />
 
           <h2 style={{ marginTop: "2.5rem" }}>Standbetreiber verwalten</h2>
           <VendorsAdmin vendors={vendorAdminDTO} />
+          <UsersAdmin />
 
           <h2 style={{ marginTop: "2.5rem" }}>URBANFOOD & Coffee</h2>
           <CoffeeSection
             products={coffeeProductDTO}
             orders={coffeeOrderDTO}
             stats={coffeeStatsDTO}
+            suppliers={supplierDTO.map((s) => ({ id: s.id, companyName: s.companyName }))}
           />
+          <ClosuresSection />
+          <TomorrowSection canEdit={false} />
 
           <h3 style={{ marginTop: "1.5rem" }}>Lieferanten</h3>
           <SupplierSection suppliers={supplierDTO} />
@@ -539,6 +571,8 @@ export default async function DashboardPage() {
           <MenuManager role="VENDOR" items={menuDTO} />
         </>
       )}
+
+      {(role === "ADMIN" || role === "VENDOR") && <PasswordChange />}
     </>
   );
 }

@@ -57,10 +57,6 @@ export default function DatenschutzPage() {
         Marketing-Cookies zum Einsatz.
       </p>
 
-      <p style={{ fontSize: "0.8rem", color: "#8f867a", marginTop: "2rem" }}>
-        Hinweis: Diese Erklärung ist eine Vorlage und ersetzt keine
-        Rechtsberatung. Vor dem offiziellen Launch durch Fachperson prüfen lassen.
-      </p>
     </section>
   );
 }

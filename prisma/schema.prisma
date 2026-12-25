@@ -9,7 +9,7 @@ datasource db {
 
 enum BookingStatus {
   REQUESTED // Kunde hat angefragt
-  ASSIGNED  // Auftrag an Foodstand weitergeleitet
+  ASSIGNED // Auftrag an Foodstand weitergeleitet
   CONFIRMED // Foodstand hat bestätigt
   COMPLETED // Durchgeführt
   CANCELLED // Storniert
@@ -23,16 +23,16 @@ enum UserRole {
 }
 
 enum MenuStatus {
-  PENDING   // vom Betreiber erstellt/bearbeitet, wartet auf Admin-Freigabe
+  PENDING // vom Betreiber erstellt/bearbeitet, wartet auf Admin-Freigabe
   PUBLISHED // live auf der oeffentlichen Website
-  REJECTED  // vom Admin abgelehnt
+  REJECTED // vom Admin abgelehnt
 }
 
 enum AgentTaskStatus {
-  QUEUED    // wartet auf Bearbeitung
-  DRAFT     // Entwurf fertig – wartet auf Jimmys Freigabe
-  APPROVED  // freigegeben, wartet auf Ausführung
-  DONE      // ausgeführt
+  QUEUED // wartet auf Bearbeitung
+  DRAFT // Entwurf fertig – wartet auf Jimmys Freigabe
+  APPROVED // freigegeben, wartet auf Ausführung
+  DONE // ausgeführt
   DISMISSED // abgelehnt
 }
 
@@ -57,46 +57,47 @@ enum ProjectType {
 }
 
 model Vendor {
-  id          String    @id @default(cuid())
-  name        String    @unique
-  cuisine     String
-  description String
-  specialties String    @default("") // kommagetrennte Signature-Gerichte
-  email       String    @default("")
+  id            String            @id @default(cuid())
+  name          String            @unique
+  cuisine       String
+  description   String
+  specialties   String            @default("") // kommagetrennte Signature-Gerichte
+  email         String            @default("")
   // Interne Stammdaten (NUR Admin-Dashboard, niemals oeffentlich)
   companyName   String?
   contactPerson String?
   address       String?
   phone         String?
   billingEmail  String?
-  logoPath      String?  // Stand-Logo (Upload, oeffentlich)
-  active      Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  bookings    Booking[]
-  users       User[]
-  menuItems   MenuItem[]
-  documents   DocumentVendor[]
-  tasks       VendorTask[]
-  rentalUnits RentalUnit[]
+  logoPath      String? // Stand-Logo (Upload, oeffentlich)
+  active        Boolean           @default(true)
+  createdAt     DateTime          @default(now())
+  bookings      Booking[]
+  users         User[]
+  menuItems     MenuItem[]
+  documents     DocumentVendor[]
+  tasks         VendorTask[]
+  rentalUnits   RentalUnit[]
+  signatures    VendorSignature[]
 }
 
 model MenuItem {
-  id          String     @id @default(cuid())
-  vendorId    String
-  vendor      Vendor     @relation(fields: [vendorId], references: [id])
-  name        String?
-  description String     @default("")
-  category    String     @default("")
-  priceCents  Int        @default(0)
-  status      MenuStatus @default(PENDING)
+  id               String     @id @default(cuid())
+  vendorId         String
+  vendor           Vendor     @relation(fields: [vendorId], references: [id])
+  name             String?
+  description      String     @default("")
+  category         String     @default("")
+  priceCents       Int        @default(0)
+  status           MenuStatus @default(PENDING)
   draftName        String?
-  draftDescription String  @default("")
-  ingredients      String  @default("") // Zutaten, kommagetrennt (oef. auf Stand-Seite)
-  imagePath        String?  // Produktbild (Upload, oeffentlich)
-  draftCategory    String  @default("")
-  draftPriceCents  Int     @default(0)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  draftDescription String     @default("")
+  ingredients      String     @default("") // Zutaten, kommagetrennt (oef. auf Stand-Seite)
+  imagePath        String? // Produktbild (Upload, oeffentlich)
+  draftCategory    String     @default("")
+  draftPriceCents  Int        @default(0)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 }
 
 model Booking {
@@ -120,27 +121,29 @@ model Booking {
 }
 
 model Invoice {
-  id           String    @id @default(cuid())
-  bookingId    String    @unique
-  booking      Booking   @relation(fields: [bookingId], references: [id])
-  bexioId      Int?
-  amountCents  Int
-  sharePercent Int       @default(30)
-  paid         Boolean   @default(false)
-  sentAt       DateTime?
-  reminderCount Int      @default(0)
-  remindedAt   DateTime?
-  createdAt    DateTime  @default(now())
+  id            String    @id @default(cuid())
+  bookingId     String    @unique
+  booking       Booking   @relation(fields: [bookingId], references: [id])
+  bexioId       Int?
+  amountCents   Int
+  sharePercent  Int       @default(30)
+  paid          Boolean   @default(false)
+  sentAt        DateTime?
+  reminderCount Int       @default(0)
+  remindedAt    DateTime?
+  createdAt     DateTime  @default(now())
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  role         UserRole @default(CUSTOMER)
-  vendorId     String?
-  vendor       Vendor?  @relation(fields: [vendorId], references: [id])
-  createdAt    DateTime @default(now())
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  passwordHash         String
+  role                 UserRole  @default(CUSTOMER)
+  vendorId             String?
+  vendor               Vendor?   @relation(fields: [vendorId], references: [id])
+  createdAt            DateTime  @default(now())
+  passwordResetToken   String?   @unique
+  passwordResetExpires DateTime?
 }
 
 model Activity {
@@ -199,20 +202,20 @@ model Project {
 // Dateien liegen im Dateisystem (STORAGE_DIR, Standard: storage/documents),
 // Metadaten und Empfaenger-Status in der Datenbank.
 model Document {
-  id           String           @id @default(cuid())
-  title        String
-  category     String           @default("SONSTIGES") // MIETVERTRAG | ERWEITERUNG | MITTEILUNG | FORMULAR | SONSTIGES
-  description  String           @default("")
-  fileName     String           // Original-Dateiname (Download)
-  filePath     String           // Dateiname im Storage (uuid)
-  mimeType     String           @default("application/pdf")
-  sizeBytes    Int              @default(0)
-  validFrom    DateTime?
-  validUntil   DateTime?
-  requiresAck  Boolean          @default(false) // Empfaenger muss quittieren
-  audience     String           @default("ALL")   // ALL = alle aktiven Staende
-  createdAt    DateTime         @default(now())
-  vendors      DocumentVendor[]
+  id          String           @id @default(cuid())
+  title       String
+  category    String           @default("SONSTIGES") // MIETVERTRAG | ERWEITERUNG | MITTEILUNG | FORMULAR | SONSTIGES
+  description String           @default("")
+  fileName    String // Original-Dateiname (Download)
+  filePath    String // Dateiname im Storage (uuid)
+  mimeType    String           @default("application/pdf")
+  sizeBytes   Int              @default(0)
+  validFrom   DateTime?
+  validUntil  DateTime?
+  requiresAck Boolean          @default(false) // Empfaenger muss quittieren
+  audience    String           @default("ALL") // ALL = alle aktiven Staende
+  createdAt   DateTime         @default(now())
+  vendors     DocumentVendor[]
 }
 
 // Quittierungs- und Versand-Status pro Empfaenger-Stand.
@@ -255,10 +258,10 @@ model VendorTask {
 // Phase 7: URBANFOOD & Coffee
 // Abholbestellungen und Thekenverkauf – von Jimmy selbst geführt.
 enum PickupOrderStatus {
-  PLACED    // Kunde hat bestellt, wartet auf Jimmys Bestaetigung
+  PLACED // Kunde hat bestellt, wartet auf Jimmys Bestaetigung
   CONFIRMED // bestaetigt: fuer Mitarbeiterin sichtbar, Lager abgebucht
   PREPARING // in Vorbereitung
-  READY     // bereit zur Abholung
+  READY // bereit zur Abholung
   PICKED_UP // abgeholt und bezahlt
   CANCELLED
 }
@@ -271,7 +274,7 @@ enum PaymentMethod {
 }
 
 enum OrderChannel {
-  WEB     // Bestellung ueber die Website
+  WEB // Bestellung ueber die Website
   COUNTER // Thekenverkauf (Mini-Kasse)
 }
 
@@ -287,6 +290,8 @@ model Product {
   active             Boolean           @default(true)
   createdAt          DateTime          @default(now())
   orderItems         PickupOrderItem[]
+  supplierId         String?
+  supplier           Supplier?         @relation(fields: [supplierId], references: [id], onDelete: SetNull)
 }
 
 model PickupOrder {
@@ -294,13 +299,14 @@ model PickupOrder {
   customerName  String
   customerEmail String
   customerPhone String            @default("")
-  pickupDate    DateTime          // gewuenschtes Abholdatum + Uhrzeit
+  pickupDate    DateTime // gewuenschtes Abholdatum + Uhrzeit
   status        PickupOrderStatus @default(PLACED)
   channel       OrderChannel      @default(WEB)
   notes         String            @default("")
   paymentMethod PaymentMethod?
   paidAt        DateTime?
   placedAt      DateTime          @default(now())
+  autoConfirmed Boolean           @default(false)
   items         PickupOrderItem[]
 }
 
@@ -328,24 +334,46 @@ model RentalUnit {
 }
 
 model Supplier {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   companyName   String
   contactPerson String?
   address       String?
   email         String?
   phone         String?
   products      String?
+  productItems  Product[]
   notes         String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }
 
 // Phase 10b: Tagesproduktion – Mitarbeiterin bestaetigt, Agent mailt 18:00
 model ProductionDay {
-  id           String    @id @default(cuid())
-  date         DateTime  @unique // 00:00 Europe/Zurich
-  confirmedAt  DateTime?
-  confirmedBy  String    @default("")
-  emailedAt    DateTime?
-  createdAt    DateTime  @default(now())
+  id          String    @id @default(cuid())
+  date        DateTime  @unique // 00:00 Europe/Zurich
+  confirmedAt DateTime?
+  confirmedBy String    @default("")
+  emailedAt   DateTime?
+  deliveredAt DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model VendorSignature {
+  id          String   @id @default(cuid())
+  vendorId    String
+  vendor      Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([vendorId])
+}
+
+model OrderClosure {
+  id        String   @id @default(cuid())
+  from      DateTime @db.Date
+  to        DateTime @db.Date
+  reason    String   @default("Betriebsferien")
+  createdAt DateTime @default(now())
 }

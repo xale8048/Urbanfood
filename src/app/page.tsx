@@ -86,7 +86,11 @@ export default async function HomePage() {
       {/* 2. URBANFOOD & COFFEE */}
       <section id="coffee">
         <div className="coffee-band">
-          <img src="/URBANFOOD-Coffee_gestapelt_weiss.png" alt="URBANFOOD & Coffee" />
+          <img
+            src="/urbancoffee-logo-weiss.png"
+            alt="URBANFOOD & Coffee"
+            style={{ maxWidth: 360, width: "80%", height: "auto" }}
+          />
           <p style={{ maxWidth: "520px", margin: "0 auto 1rem" }}>
             Backwaren, Sandwiches, Kaffee und saisonale Spezialitäten –
             vorbestellen und bequem abholen. Frisch ab 06:00 Uhr.

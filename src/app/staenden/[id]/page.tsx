@@ -16,6 +16,7 @@ export default async function StandPage({
         where: { name: { not: null }, status: "PUBLISHED" },
         orderBy: { name: "asc" },
       },
+      signatures: { orderBy: { sortOrder: "asc" } },
     },
   });
   if (!vendor) notFound();
@@ -61,6 +62,21 @@ export default async function StandPage({
           </div>
         )}
       </section>
+
+      {vendor.signatures.length > 0 && (
+        <div className="grid" style={{ marginBottom: "2rem" }}>
+          {vendor.signatures.map((signature) => (
+            <div className="card" key={signature.id}>
+              <strong>{signature.title}</strong>
+              {signature.description && (
+                <p className="muted" style={{ marginBottom: 0, fontSize: "0.9rem" }}>
+                  {signature.description}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {vendor.menuItems.length > 0 && (
         <section>

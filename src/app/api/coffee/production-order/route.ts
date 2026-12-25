@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { sendMail, appUrl } from "@/lib/mail";
+import { mailSupplierMissing, mailSupplierOrder } from "@/lib/mails";
 import { dayRangeZurich, zurichToday } from "@/lib/coffee";
 
 export async function POST(req: NextRequest) {
   const secret = req.headers.get("x-cron-secret");
-  if (!secret || secret !== process.env.CRON_SECRET) {
+  if (!secret || !process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
     return NextResponse.json({ error: "Nicht erlaubt" }, { status: 403 });
   }
 
@@ -15,49 +15,88 @@ export async function POST(req: NextRequest) {
     timeZone: "Europe/Zurich", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric",
   }).format(start);
 
+  const existingDay = await prisma.productionDay.findUnique({ where: { date: start } });
+  if (existingDay?.emailedAt) {
+    return NextResponse.json({ sent: 0, alreadySent: true, date: dateISO });
+  }
+
   const orders = await prisma.pickupOrder.findMany({
-    where: { pickupDate: { gte: start, lt: end }, status: { notIn: ["CANCELLED"] } },
-    include: { items: { include: { product: { select: { name: true } } } } },
+    where: { pickupDate: { gte: start, lt: end }, channel: "WEB", status: { notIn: ["CANCELLED"] } },
+    include: {
+      items: {
+        include: {
+          product: {
+            select: {
+              id: true,
+              name: true,
+              supplier: { select: { id: true, companyName: true, email: true } },
+            },
+          },
+        },
+      },
+    },
   });
   const confirmed = orders.filter((o) => o.status !== "PLACED");
   const open = orders.length - confirmed.length;
 
-  if (orders.length === 0) {
-    return NextResponse.json({ sent: false, reason: "Keine Bestellungen fuer " + dateISO });
+  if (confirmed.length === 0) {
+    return NextResponse.json({ sent: 0, reason: "Keine bestaetigten Bestellungen fuer " + dateISO, open });
   }
 
-  const agg = new Map<string, number>();
-  for (const o of confirmed) {
-    for (const i of o.items) {
-      agg.set(i.product.name, (agg.get(i.product.name) ?? 0) + i.quantity);
+  const perSupplier = new Map<string, {
+    name: string;
+    email: string | null;
+    items: Map<string, { name: string; qty: number }>;
+  }>();
+  const missing = new Map<string, { name: string; qty: number }>();
+
+  for (const order of confirmed) {
+    for (const item of order.items) {
+      const product = item.product;
+      if (!product.supplier) {
+        const current = missing.get(product.id) ?? { name: product.name, qty: 0 };
+        current.qty += item.quantity;
+        missing.set(product.id, current);
+        continue;
+      }
+      const supplier = perSupplier.get(product.supplier.id) ?? {
+        name: product.supplier.companyName,
+        email: product.supplier.email,
+        items: new Map<string, { name: string; qty: number }>(),
+      };
+      const current = supplier.items.get(product.id) ?? { name: product.name, qty: 0 };
+      current.qty += item.quantity;
+      supplier.items.set(product.id, current);
+      perSupplier.set(product.supplier.id, supplier);
     }
   }
 
-  const lines = [...agg.entries()].map(([name, qty]) => "  - " + qty + " x " + name).join("\n");
-  const text =
-    "Produktionsbestellung URBANFOOD & Coffee fuer " + pretty + "\n\n" +
-    "Bestaetigte Bestellungen: " + confirmed.length + "\n" +
-    (lines ? "Gesamtmengen:\n" + lines + "\n" : "") +
-    (open > 0
-      ? "\nACHTUNG: " + open + " Bestellung(en) noch NICHT vom Admin bestaetigt – in dieser Mail NICHT enthalten.\n"
-      : "") +
-    "\nAlle Details: " + appUrl() + "/dashboard\n\nURBANFOOD";
-
-  const suppliers = await prisma.supplier.findMany({ where: { email: { not: "" } } });
-  const recipients = suppliers
-    .map((s) => s.email)
-    .filter((email): email is string => Boolean(email));
-  const adminCopy = process.env.MAIL_FROM?.match(/<(.+)>/)?.[1]
-    ?? process.env.MAIL_FROM
-    ?? "info@urbanfoodnet.ch";
-  recipients.push(adminCopy);
-
   let sent = 0;
-  for (const to of recipients) {
-    const { delivered } = await sendMail({ to, subject: "Produktionsbestellung " + pretty + " – URBANFOOD", text });
-    if (delivered) sent++;
+  let attempted = 0;
+  const suppliersWithoutEmail: string[] = [];
+  for (const supplier of perSupplier.values()) {
+    if (!supplier.email?.trim()) {
+      suppliersWithoutEmail.push(supplier.name);
+      continue;
+    }
+    attempted++;
+    const result = await mailSupplierOrder(
+      supplier.email,
+      supplier.name,
+      pretty,
+      [...supplier.items.values()],
+    );
+    if (result.ok) sent++;
   }
 
+  const missingItems = [...missing.values()];
+  if (missingItems.length > 0 || suppliersWithoutEmail.length > 0) {
+    attempted++;
+    const result = await mailSupplierMissing(undefined, missingItems, suppliersWithoutEmail);
+    if (result.ok) sent++;
+  }
+
+  // Die V11-Idempotenz bleibt erhalten: Produktionsmails nur einmal pro Tag.
   if (sent > 0) {
     await prisma.productionDay.upsert({
       where: { date: start },
@@ -66,5 +105,14 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  return NextResponse.json({ sent, attempted: recipients.length, date: dateISO, confirmed: confirmed.length, open });
+  return NextResponse.json({
+    sent,
+    attempted,
+    date: dateISO,
+    confirmed: confirmed.length,
+    open,
+    suppliers: perSupplier.size,
+    missingProducts: missingItems,
+    suppliersWithoutEmail,
+  });
 }

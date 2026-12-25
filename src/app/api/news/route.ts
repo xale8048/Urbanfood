@@ -8,7 +8,7 @@ export async function GET() {
   const news = await prisma.newsPost.findMany({
     where: { OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
     orderBy: [{ pinned: "desc" }, { publishedAt: "desc" }],
-    take: 20,
+    take: 10,
   });
   return NextResponse.json(news);
 }
@@ -26,6 +26,15 @@ export async function POST(req: NextRequest) {
   const post = await prisma.newsPost.create({
     data: { title, body: text, pinned: Boolean(pinned) },
   });
+  const count = await prisma.newsPost.count();
+  if (count > 10) {
+    const oldest = await prisma.newsPost.findMany({
+      orderBy: [{ publishedAt: "asc" }, { id: "asc" }],
+      take: count - 10,
+      select: { id: true },
+    });
+    await prisma.newsPost.deleteMany({ where: { id: { in: oldest.map((n) => n.id) } } });
+  }
   await prisma.activity.create({ data: { action: "NEWS_PUBLISHED", details: title } });
   return NextResponse.json(post, { status: 201 });
 }

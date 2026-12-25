@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { chfFmt } from "@/lib/coffee";
 
 type Group = {
@@ -20,6 +20,25 @@ export default function OrderForm({
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
+  const [closures, setClosures] = useState<{ from: string; to: string; reason: string }[]>([]);
+
+  useEffect(() => {
+    fetch("/api/closures")
+      .then((r) => r.ok ? r.json() : [])
+      .then((data) => setClosures(Array.isArray(data) ? data : []))
+      .catch(() => setClosures([]));
+  }, []);
+
+  function dateError(value: string): string {
+    if (!value) return "";
+    const weekday = new Date(value + "T12:00:00Z").getUTCDay();
+    if (weekday === 0 || weekday === 6) {
+      return "Wochenende geschlossen – bitte Werktag wählen.";
+    }
+    const closure = closures.find((c) => value >= c.from && value <= c.to);
+    return closure ? `An diesem Tag haben wir geschlossen: ${closure.reason}` : "";
+  }
 
   const total = groups
     .flatMap((g) => g.items)
@@ -37,6 +56,11 @@ export default function OrderForm({
       .map(([productId, quantity]) => ({ productId, quantity }));
     if (items.length === 0) {
       setError("Bitte mindestens ein Produkt auswählen.");
+      return;
+    }
+    const invalidDate = dateError(selectedDate);
+    if (invalidDate) {
+      setError(invalidDate);
       return;
     }
     const res = await fetch("/api/pickup-orders", {
@@ -74,6 +98,14 @@ export default function OrderForm({
 
   return (
     <form className="narrow" onSubmit={submit}>
+      {closures.map((c) => (
+        <p key={`${c.from}-${c.to}`} style={{
+          background: "var(--surface)", border: "1px solid var(--accent)",
+          padding: "10px 14px", borderRadius: 8,
+        }}>
+          Wir sind geschlossen vom {c.from} bis {c.to} ({c.reason}) – ab dem nächsten Werktag wieder für dich da!
+        </p>
+      ))}
       {groups.map((g) => (
         <div key={g.category} style={{ marginBottom: "1.5rem" }}>
           <h3 style={{ marginBottom: "8px" }}>{g.category}</h3>
@@ -133,7 +165,17 @@ export default function OrderForm({
       <label>Telefon</label>
       <input name="customerPhone" type="tel" />
       <label>Datum * (Mo–Fr, frühestens morgen)</label>
-      <input name="date" type="date" min={minDate} required />
+      <input
+        name="date"
+        type="date"
+        min={minDate}
+        required
+        value={selectedDate}
+        onChange={(e) => {
+          setSelectedDate(e.target.value);
+          setError(dateError(e.target.value));
+        }}
+      />
       <label>Uhrzeit * (06:00–15:00)</label>
       <select name="time" required>
         {slots.map((s) => (

@@ -21,6 +21,7 @@ export async function PATCH(
   if (body.stock !== undefined) data.stock = Number(body.stock);
   if (body.unit !== undefined) data.unit = String(body.unit);
   if (body.active !== undefined) data.active = Boolean(body.active);
+  if (body.supplierId !== undefined) data.supplierId = body.supplierId || null;
   const product = await prisma.product.update({ where: { id }, data });
   return NextResponse.json(product);
 }

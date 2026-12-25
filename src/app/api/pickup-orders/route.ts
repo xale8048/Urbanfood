@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isValidPickup, earliestPickupDate, PAYMENT_LABELS } from "@/lib/coffee";
 import type { PaymentMethod } from "@prisma/client";
+import { isClosedDay, nextOpenDay, fmtDate } from "@/lib/closures";
+import { mailOrderReceived } from "@/lib/mails";
 
 export async function GET() {
   const session = await auth();
@@ -59,6 +61,15 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
+    if (await isClosedDay(when)) {
+      const next = await nextOpenDay(when);
+      return NextResponse.json(
+        {
+          error: `An diesem Tag haben wir geschlossen. Nächster möglicher Abholtag: ${next ? fmtDate(next) : "-"}`,
+        },
+        { status: 400 },
+      );
+    }
   }
 
   if (!Array.isArray(items) || items.length === 0) {
@@ -106,7 +117,7 @@ export async function POST(req: NextRequest) {
         notes: String(notes ?? ""),
         items: { create: orderItems },
       },
-      include: { items: true },
+      include: { items: { include: { product: { select: { name: true } } } } },
     });
   }).catch((e) => {
     return { error: e instanceof Error ? e.message : "Fehler" };
@@ -114,6 +125,14 @@ export async function POST(req: NextRequest) {
 
   if ("error" in created) {
     return NextResponse.json({ error: created.error }, { status: 400 });
+  }
+  if (!isCounter) {
+    await mailOrderReceived(
+      created.customerEmail,
+      created.customerName,
+      fmtDate(created.pickupDate),
+      created.items.map((item) => ({ name: item.product.name, qty: item.quantity })),
+    );
   }
   return NextResponse.json(created, { status: 201 });
 }

@@ -19,6 +19,8 @@ export type CoffeeProductDTO = {
   stock: number;
   unit: string;
   active: boolean;
+  supplierId: string | null;
+  supplierName: string | null;
 };
 
 export type CoffeeOrderDTO = {
@@ -47,10 +49,12 @@ export default function CoffeeSection({
   products: initialProducts,
   orders: initialOrders,
   stats,
+  suppliers,
 }: {
   products: CoffeeProductDTO[];
   orders: CoffeeOrderDTO[];
   stats: CoffeeStatsDTO | null;
+  suppliers: { id: string; companyName: string }[];
 }) {
   const [products, setProducts] = useState(initialProducts);
   const [orders, setOrders] = useState(initialOrders);
@@ -76,11 +80,15 @@ export default function CoffeeSection({
         salePriceCents: Math.round(parseFloat(String(fd.get("vk") || "0")) * 100),
         stock: parseInt(String(fd.get("stock") || "0"), 10),
         unit: fd.get("unit"),
+        supplierId: String(fd.get("supplierId") || "") || null,
       }),
     });
     if (res.ok) {
       const created = await res.json();
-      setProducts([...products, created]);
+      setProducts([...products, {
+        ...created,
+        supplierName: suppliers.find((s) => s.id === created.supplierId)?.companyName ?? null,
+      }]);
       setShowNew(false);
       e.currentTarget.reset();
       setError("");
@@ -97,7 +105,13 @@ export default function CoffeeSection({
     });
     if (res.ok) {
       const updated = await res.json();
-      setProducts(products.map((p) => (p.id === id ? { ...p, ...updated } : p)));
+      setProducts(products.map((p) => (p.id === id ? {
+        ...p,
+        ...updated,
+        supplierName: "supplierId" in body
+          ? suppliers.find((s) => s.id === updated.supplierId)?.companyName ?? null
+          : p.supplierName,
+      } : p)));
       setError("");
     } else {
       setError("Speichern fehlgeschlagen.");
@@ -217,7 +231,7 @@ export default function CoffeeSection({
       <h3 style={{ marginTop: "2rem" }}>Tagesproduktion (kommende 7 Tage)</h3>
       <p style={{ fontSize: "0.85rem", color: "#8f867a", margin: "0 0 8px" }}>
         Gesamtmengen pro Abholtag. Staff bestätigt die Tagesbestellung (bis 14:45),
-        der Agent mailt sie um 18:00 an die Lieferanten. Lieferanten-E-Mail: Stammdaten oben.
+        der Agent mailt sie um 16:00 an die Lieferanten. Lieferanten-E-Mail: Stammdaten unten.
       </p>
       <ProductionOverview canConfirm />
 
@@ -243,18 +257,33 @@ export default function CoffeeSection({
           <input name="stock" type="number" min="0" defaultValue="0" />
           <label>Einheit</label>
           <input name="unit" defaultValue="Stück" />
+          <label>Lieferant</label>
+          <select name="supplierId" defaultValue="">
+            <option value="">– kein Lieferant –</option>
+            {suppliers.map((s) => <option key={s.id} value={s.id}>{s.companyName}</option>)}
+          </select>
           <button type="submit">Produkt speichern</button>
         </form>
       )}
       <table>
         <thead>
-          <tr><th>Produkt</th><th>Kategorie</th><th>EK</th><th>VK</th><th>Marge</th><th>Lager</th><th>Einkauf</th><th>Aktiv</th></tr>
+          <tr><th>Produkt</th><th>Kategorie</th><th>Lieferant</th><th>EK</th><th>VK</th><th>Marge</th><th>Lager</th><th>Einkauf</th><th>Aktiv</th></tr>
         </thead>
         <tbody>
           {products.map((p) => (
             <tr key={p.id}>
               <td><strong>{p.name}</strong></td>
               <td>{p.category}</td>
+              <td>
+                <select
+                  aria-label={`Lieferant ${p.name}`}
+                  value={p.supplierId ?? ""}
+                  onChange={(e) => updateProduct(p.id, { supplierId: e.target.value || null })}
+                >
+                  <option value="">– kein Lieferant –</option>
+                  {suppliers.map((s) => <option key={s.id} value={s.id}>{s.companyName}</option>)}
+                </select>
+              </td>
               <td>{chfFmt(p.purchasePriceCents)}</td>
               <td>{chfFmt(p.salePriceCents)}</td>
               <td>{margin(p)}%</td>

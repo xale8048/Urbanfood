@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Nicht erlaubt" }, { status: 403 });
   }
   const body = await req.json();
-  const { name, category, purchasePriceCents, salePriceCents, stock, unit } = body;
+  const { name, category, purchasePriceCents, salePriceCents, stock, unit, supplierId } = body;
   if (!name) return NextResponse.json({ error: "Name fehlt" }, { status: 400 });
   const product = await prisma.product.create({
     data: {
@@ -35,6 +35,7 @@ export async function POST(req: NextRequest) {
       salePriceCents: Number(salePriceCents ?? 0),
       stock: Number(stock ?? 0),
       unit: unit ?? "Stück",
+      supplierId: supplierId || null,
     },
   });
   await prisma.activity.create({

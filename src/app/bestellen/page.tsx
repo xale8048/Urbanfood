@@ -18,12 +18,16 @@ export default async function BestellenPage() {
   return (
     <section>
       <div className="hero" style={{ padding: "2.5rem 1rem" }}>
-        <p className="cuisine" style={{ margin: 0 }}>Frisch. Schnell. Abholbereit.</p>
-        <h1>{COFFEE_BRAND}</h1>
+        <h1 style={{ margin: 0 }}>
+          <img
+            src="/urbancoffee-logo-weiss.png"
+            alt={COFFEE_BRAND}
+            style={{ maxWidth: 320, width: "70%", height: "auto" }}
+          />
+        </h1>
+        <p style={{ color: "var(--muted)", fontSize: 14 }}>frisch, schnell. Abholbereit</p>
         <p>
-          Backwaren, Sandwiches, Kaffee und saisonale Spezialitäten –
-          vorbestellen und bequem abholen. Bestellungen bitte bis spätestens
-          einen Tag vorher aufgeben.
+          Bitte bis spätestens 15:00 Uhr bestellen – deine Bestellung ist frühestens am nächsten Tag abholbereit.
         </p>
         <p style={{
           border: "1px solid #2c2620", borderRadius: "10px",

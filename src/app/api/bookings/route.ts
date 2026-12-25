@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isExperience, OCCASIONS } from "@/lib/experiences";
+import { mailCateringAdmin, mailCateringReceived } from "@/lib/mails";
 
 export async function GET() {
   const session = await auth();
@@ -58,6 +59,20 @@ export async function POST(req: NextRequest) {
       details: "Buchung " + booking.id + " von " + customerName,
       bookingId: booking.id,
     },
+  });
+
+  const dateLabel = booking.eventDate.toLocaleDateString("de-CH", {
+    timeZone: "Europe/Zurich",
+  });
+  await mailCateringReceived(booking.customerEmail, booking.customerName, dateLabel);
+  await mailCateringAdmin({
+    name: booking.customerName,
+    email: booking.customerEmail,
+    phone: "-",
+    guests: booking.guests,
+    date: dateLabel,
+    location: "-",
+    message: booking.message || "-",
   });
 
   return NextResponse.json(booking, { status: 201 });
