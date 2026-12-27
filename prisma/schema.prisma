@@ -73,6 +73,7 @@ model Vendor {
   active        Boolean           @default(true)
   createdAt     DateTime          @default(now())
   bookings      Booking[]
+  bookingExtras BookingExtra[]
   users         User[]
   menuItems     MenuItem[]
   documents     DocumentVendor[]
@@ -114,10 +115,26 @@ model Booking {
   confirmToken  String?       @unique
   vendorId      String?
   vendor        Vendor?       @relation(fields: [vendorId], references: [id])
+  remindedAt    DateTime?     // Kunden-Erinnerung zwei Tage vor dem Anlass
+  vendorRemindedAt DateTime?  // Betreiber-Erinnerung, auch bei spaeterer Zuweisung
   invoice       Invoice?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   activities    Activity[]
+  extras        BookingExtra[]
+}
+
+model BookingExtra {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  vendorId    String
+  vendor      Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  amountCents Int      @default(60000) // CHF 600 Standardpauschale, frei editierbar
+  createdAt   DateTime @default(now())
+
+  @@index([bookingId])
+  @@index([vendorId])
 }
 
 model Invoice {

@@ -9,6 +9,7 @@ import {
   mailOrderConfirmed,
   mailOrderPickedUp,
   mailOrderReady,
+  mailReviewAsk,
 } from "@/lib/mails";
 
 const ADMIN_TRANSITIONS: Record<string, string[]> = {
@@ -76,6 +77,7 @@ export async function PATCH(
     );
   } else if (to === "PICKED_UP") {
     await mailOrderPickedUp(updated.customerEmail, updated.customerName);
+    await mailReviewAsk(updated.customerEmail, updated.customerName);
   } else if (to === "CANCELLED") {
     await mailOrderCancelled(
       updated.customerEmail,

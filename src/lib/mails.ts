@@ -177,4 +177,59 @@ export async function mailNewCredentials(to: string, name: string, email: string
        <p>Bitte beim ersten Login ändern.</p>`));
 }
 
+// ---------- v13: Onboarding / Erinnerungen ----------
+export async function mailWelcomeVendor(to: string, standName: string, email: string, tempPassword: string, loginUrl: string) {
+  return send(to, "Willkommen bei URBANFOOD – dein Dashboard-Zugang",
+    shell("Dein Stand ist eingerichtet",
+      `<p>Hoi,</p><p>dein Stand <b>${esc(standName)}</b> ist auf der URBANFOOD-Plattform eingerichtet.</p>
+       <p>Deine Zugangsdaten fürs Betreiber-Dashboard:</p>
+       <table style="margin:8px 0">
+         <tr><td style="padding:2px 12px 2px 0;color:#C9A227">E-Mail</td><td>${esc(email)}</td></tr>
+         <tr><td style="padding:2px 12px 2px 0;color:#C9A227">Passwort</td><td><b>${esc(tempPassword)}</b></td></tr>
+       </table>
+       <p><a href="${loginUrl}" style="display:inline-block;background:#C9A227;color:#0C0B0A;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Zum Dashboard</a></p>
+       <p>Bitte ändere dein Passwort beim ersten Login unter „Passwort ändern". Bei Fragen: info@urbanfoodnet.ch</p>`));
+}
+
+export async function mailEventCountdownCustomer(to: string, name: string, dateLabel: string) {
+  return send(to, `Dein Catering in 2 Tagen – ${dateLabel}`,
+    shell("Noch 2 Tage bis zu deinem Catering",
+      `<p>Hoi ${esc(name)},</p><p>wir freuen uns: Dein Catering findet am <b>${esc(dateLabel)}</b> statt – in 2 Tagen!</p>
+       <p>Bei Änderungen oder Fragen erreichst du uns unter info@urbanfoodnet.ch.</p>`));
+}
+
+export async function mailEventCountdownVendor(to: string, vendorName: string, customerName: string, dateLabel: string, guests: number, location: string) {
+  return send(to, `Catering-Erinnerung: ${dateLabel}`,
+    shell("Catering in 2 Tagen",
+      `<p>Hoi ${esc(vendorName)},</p><p>Erinnerung an den Catering-Auftrag:</p>
+       <table style="margin:8px 0">
+         <tr><td style="padding:2px 12px 2px 0;color:#C9A227">Kunde</td><td>${esc(customerName)}</td></tr>
+         <tr><td style="padding:2px 12px 2px 0;color:#C9A227">Datum</td><td>${esc(dateLabel)}</td></tr>
+         <tr><td style="padding:2px 12px 2px 0;color:#C9A227">Gäste</td><td>${guests}</td></tr>
+         <tr><td style="padding:2px 12px 2px 0;color:#C9A227">Ort</td><td>${esc(location)}</td></tr>
+       </table>`));
+}
+
+export async function mailDocReminder(to: string, vendorName: string, docTitle: string) {
+  return send(to, `Erinnerung: Dokument „${docTitle}" quittieren`,
+    shell("Bitte quittieren",
+      `<p>Hoi ${esc(vendorName)},</p><p>das Dokument <b>„${esc(docTitle)}"</b> wartet seit über 3 Tagen auf deine Quittierung.</p>
+       <p>Bitte im <a href="https://urbanfoodnet.ch/dashboard">Betreiber-Dashboard</a> öffnen und bestätigen. Merci!</p>`));
+}
+
+export async function mailReviewAsk(to: string, name: string) {
+  return send(to, "Wie hat es geschmeckt?",
+    shell("Deine Meinung zählt",
+      `<p>Hoi ${esc(name)},</p><p>danke für deine Abholung bei URBANFOOD & Coffee – wie hat es geschmeckt?</p>
+       <p><a href="${process.env.GOOGLE_REVIEW_URL || "https://www.google.com/search?q=URBANFOOD+Zürich"}" style="display:inline-block;background:#C9A227;color:#0C0B0A;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Jetzt bewerten</a></p>
+       <p>Dauert 30 Sekunden und hilft uns enorm. Danke!</p>`));
+}
+
+export async function mailMenuStatus(to: string, vendorName: string, statusLabel: string) {
+  return send(to, `Dein Menü wurde ${statusLabel}`,
+    shell("Menü-Status",
+      `<p>Hoi ${esc(vendorName)},</p><p>dein Menü wurde <b>${esc(statusLabel)}</b>.</p>
+       <p>Details im <a href="https://urbanfoodnet.ch/dashboard">Betreiber-Dashboard</a>.</p>`));
+}
+
 export { ADMIN_MAIL, STAFF_MAIL };

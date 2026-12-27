@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { notifyAdmin } from "@/lib/menu-notifications";
+import { mailMenuStatus } from "@/lib/mails";
 import { toMenuDTO } from "@/lib/menu";
 
 // PATCH /api/menu/[id]
@@ -19,7 +20,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const body = await req.json();
   const item = await prisma.menuItem.findUnique({
     where: { id },
-    include: { vendor: { select: { name: true } } },
+    include: { vendor: { select: { name: true, email: true } } },
   });
   if (!item) {
     return NextResponse.json({ error: "Angebot nicht gefunden" }, { status: 404 });
@@ -82,7 +83,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           status: "PUBLISHED",
         },
       });
-      return NextResponse.json({ item: toMenuDTO(updated) });
+      const mail = await mailMenuStatus(item.vendor.email, item.vendor.name, "veröffentlicht");
+      return NextResponse.json({ item: toMenuDTO(updated), mailSent: mail.ok });
     }
 
     if (status === "REJECTED") {
@@ -97,7 +99,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           status: item.name == null ? "REJECTED" : item.status,
         },
       });
-      return NextResponse.json({ item: toMenuDTO(updated) });
+      const mail = await mailMenuStatus(item.vendor.email, item.vendor.name, "abgelehnt");
+      return NextResponse.json({ item: toMenuDTO(updated), mailSent: mail.ok });
     }
 
     return NextResponse.json({ error: "Ungueltiger Status" }, { status: 400 });

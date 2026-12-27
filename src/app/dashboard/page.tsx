@@ -23,6 +23,7 @@ import VendorProfile from "./vendor-profile";
 import UsersAdmin from "./users-admin";
 import ClosuresSection from "@/components/closures-section";
 import TomorrowSection from "@/components/tomorrow-section";
+import BookingExtras from "@/components/booking-extras";
 import PasswordChange from "@/components/password-change";
 import { toMenuDTO } from "@/lib/menu";
 import { experienceLabel, occasionLabel } from "@/lib/experiences";
@@ -492,6 +493,26 @@ export default async function DashboardPage() {
           ))}
         </tbody>
       </table>
+
+      {role === "ADMIN" && bookings.length > 0 && (
+        <>
+          <h2 style={{ marginTop: "2.5rem" }}>Weitere Stände & Preise</h2>
+          <p style={{ color: "#8f867a", fontSize: "0.9rem" }}>
+            Buchung öffnen, Zusatzstände erfassen und Preise nach der manuellen Einigung mit dem Kunden anpassen.
+          </p>
+          {bookings.map((b) => (
+            <details key={`extras-${b.id}`} className="card" style={{ marginBottom: "10px", padding: "12px 16px" }}>
+              <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+                {b.customerName} · {b.eventDate.toLocaleDateString("de-CH")} · {STATUS_LABELS[b.status] ?? b.status}
+              </summary>
+              <BookingExtras
+                bookingId={b.id}
+                vendors={vendors.map((v) => ({ id: v.id, name: v.name }))}
+              />
+            </details>
+          ))}
+        </>
+      )}
 
       {role === "ADMIN" && (
         <>

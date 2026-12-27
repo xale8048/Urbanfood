@@ -1,3 +1,21 @@
+## v13 + v13a – Onboarding, E-Mail-Welle 2 & Buchungs-Zusatzstände
+
+### Neu
+- **Stand mit einem Klick einrichten:** Beim Erstellen eines Standbetreibers „Dashboard-Zugang erstellen“ → User + Begrüssungs-E-Mail mit temporärem Passwort und Dashboard-Link; erscheint automatisch in der Benutzerverwaltung
+- **„Zugang senden“-Button** pro Stand (User erstellen oder Passwort zurücksetzen + Begrüssungsmail)
+- **Event-Countdown:** täglich 10:00 Uhr Schweizer Zeit – Catering-Buchungen in 2 Tagen → Erinnerung an Kunde und zum Lauf zugewiesenen Betreiber; getrennte Versandmarkierungen verhindern Dopplungen und ermöglichen einen getrennten Nachversand
+- **Dokumenten-Erinnerung:** täglich 09:00 Uhr Schweizer Zeit – unquittierte Dokumente mit Quittierungspflicht, älter als 3 Tage → Mail an die Betreiber
+- **Bewertungs-Mail** nach Abholung (`PICKED_UP`) mit Google-Review-Link (`GOOGLE_REVIEW_URL`)
+- **Menü-Status-Info:** Info-Mail an Betreiber bei Veröffentlichung oder Ablehnung eines Menü-Entwurfs
+- **Weitere Stände & Preise pro Buchung:** Admin kann Zusatzstände mit CHF-600-Standardpauschale hinzufügen, Beträge frei anpassen, Stände entfernen und das Total sehen; Einigung mit dem Kunden bleibt manuell vor der Bestätigung
+
+### Migrationen
+- `v13_booking_reminded` (`Booking.remindedAt`, `Booking.vendorRemindedAt`)
+- `v13a_booking_extras` (`BookingExtra` mit `amountCents`)
+
+### Cron (neu)
+09:00 `documents/reminder` · 10:00 `catering/event-reminder`, jeweils `Europe/Zurich`. Der Server läuft auf UTC; die Cron-Konfiguration muss die Zeitzone deshalb ausdrücklich berücksichtigen.
+
 ## v12 – E-Mail-Welle 1, Betriebslogik & Komfort
 
 ### Neu

@@ -38,6 +38,7 @@ function VendorForm({
     for (const [k] of [...PUBLIC_FIELDS, ...INTERNAL_FIELDS]) {
       body[k] = fd.get(k) || null;
     }
+    if (!initial) body.createAccount = fd.get("createAccount") === "on";
     const ok = await onSubmit(body);
     if (!ok) setError("Speichern fehlgeschlagen.");
   }
@@ -62,6 +63,12 @@ function VendorForm({
       {PUBLIC_FIELDS.map(renderField)}
       <h4 style={{ margin: "12px 0 6px" }}>Interne Stammdaten (nur Admin-Dashboard)</h4>
       {INTERNAL_FIELDS.map(renderField)}
+      {!initial && (
+        <label style={{ display: "flex", alignItems: "center", gap: 8, margin: "12px 0" }}>
+          <input type="checkbox" name="createAccount" defaultChecked />
+          Dashboard-Zugang erstellen & Begrüssungs-E-Mail senden
+        </label>
+      )}
       {error && <p style={{ color: "#ff8a8a" }}>{error}</p>}
       <button type="submit">Speichern</button>
       <button type="button" style={{ marginLeft: "6px" }} onClick={onCancel}>Abbrechen</button>
@@ -100,10 +107,20 @@ export default function VendorsAdmin({
       body: JSON.stringify(body),
     });
     if (!res.ok) return false;
-    setVendors([...vendors, await res.json()]);
+    const created = await res.json();
+    setVendors([...vendors, created]);
     setShowNew(false);
-    setError("");
+    setError(created.accessMailSent === false
+      ? "Stand erstellt, aber die Begrüssungs-E-Mail konnte nicht gesendet werden."
+      : "");
     return true;
+  }
+
+  async function sendAccess(id: string) {
+    if (!confirm("Zugang erstellen / Passwort zurücksetzen und Begrüssungsmail senden?")) return;
+    const res = await fetch(`/api/admin/vendors/${id}/send-access`, { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    alert(res.ok ? `Zugang an ${data.email} gesendet.` : (data.error || "Zugang senden fehlgeschlagen."));
   }
 
   return (
@@ -136,6 +153,9 @@ export default function VendorsAdmin({
               <td>
                 <button onClick={() => setEditId(editId === v.id ? null : v.id)}>
                   {editId === v.id ? "Schliessen" : "Bearbeiten"}
+                </button>
+                <button className="ghost" style={{ marginLeft: "6px" }} onClick={() => sendAccess(v.id)}>
+                  Zugang senden
                 </button>
               </td>
             </tr>
