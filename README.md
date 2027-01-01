@@ -86,7 +86,7 @@ Seed-Logins (nur Entwicklung – vor Produktivbetrieb aendern!):
   - VENDOR erstellt/bearbeitet Angebote (Name, Beschreibung, Kategorie, Preis)
     als Entwurf; die zuletzt freigegebene Version bleibt auf der Website sichtbar
   - Aenderungen landen bei PENDING -> Admin bekommt E-Mail-Benachrichtigung
-    (`ADMIN_EMAIL`, Standard: jimmy@urbanfood.ch)
+    (`ADMIN_EMAIL`, Standard: info@urbanfoodnet.ch)
   - ADMIN sieht "Freigaben"-Bereich im Dashboard: "Live schalten" (Entwurf
     uebernimmt) oder "Ablehnen" (Entwurf wird verworfen, Live bleibt)
   - Nur freigegebene Angebote mit Live-Version erscheinen auf der Website

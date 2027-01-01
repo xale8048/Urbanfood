@@ -1,7 +1,7 @@
 import { sendMail, appUrl } from "@/lib/mail";
 
 export function adminEmail(): string {
-  return process.env.ADMIN_EMAIL ?? "jimmy@urbanfood.ch";
+  return process.env.ADMIN_EMAIL ?? "info@urbanfoodnet.ch";
 }
 
 const chf = (cents: number) => "CHF " + (cents / 100).toFixed(2);
